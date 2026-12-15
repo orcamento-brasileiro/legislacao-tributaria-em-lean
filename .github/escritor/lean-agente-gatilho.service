@@ -1,0 +1,12 @@
+[Unit]
+Description=Gatilho do escritor de Lean (recebe o aviso do GitHub pela rede Tailscale)
+After=network-online.target
+
+[Service]
+User=claude
+ExecStart=/usr/bin/python3 /home/claude/work/lean-agente/gatilho.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

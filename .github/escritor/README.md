@@ -1,0 +1,38 @@
+# O escritor de Lean
+
+O robô das propostas e o radar rodam no GitHub e não usam inteligência artificial. Escrever o Lean de
+um projeto novo é outra coisa: alguém precisa ler o texto oficial e traduzir. Quem faz isso é o
+Claude, rodando num servidor do mantenedor, com a assinatura dele (sem chave de API).
+
+## Como funciona
+
+1. O radar abre um aviso (issue) quando um projeto sobre imposto anda no Congresso.
+2. O mantenedor põe a etiqueta `escrever` no aviso que vale a pena.
+3. O passo `escrever.yml` do GitHub entra na rede privada do mantenedor (Tailscale) como um aparelho
+   temporário, que some ao terminar, e manda ao servidor só o número do aviso.
+4. O servidor (`escrever.sh`) confere no GitHub se a etiqueta foi mesmo posta pelo mantenedor. Se
+   foi, troca a etiqueta para `escrevendo` e chama o Claude com a tarefa fixa de `tarefa.md`: ler o
+   texto oficial, escrever o Lean com as marcas de artigo, rodar o Lean.
+5. O servidor confere o resultado sem o Claude: só os arquivos permitidos mudaram, nada de `sorry`,
+   o Lean passa e os testes do robô passam. Aí abre o pull request em rascunho, com a etiqueta
+   `proposta`, e o robô passa a acompanhar o projeto. Se algo falhar, a etiqueta vira `não deu` e
+   o motivo vai num comentário.
+
+Uma vez por dia o servidor também confere se ficou algum aviso com `escrever` sem resposta.
+
+Nada entra na lei principal sem o mantenedor aprovar o pull request. O Lean confere as contas, mas
+não confere se a leitura da lei está certa: antes de aprovar, compare os blocos com os artigos
+citados.
+
+## Segurança
+
+- O servidor não tem nada aberto na internet: o gatilho escuta só dentro da máquina, e o
+  `tailscale serve` leva até ele a porta 8787 da rede privada.
+- Na rede Tailscale, os aparelhos temporários do GitHub (etiqueta `tag:ci`) só alcançam essa porta.
+- O Claude do servidor não recebe a chave do GitHub e não pode usar `git`, `gh`, `ssh` nem `sudo`.
+  Quem envia o ramo e abre o pull request é o `escrever.sh`, depois de conferir.
+
+## Arquivos
+
+Cópias do que roda no servidor, em `~/work/lean-agente/`: `escrever.sh`, `gatilho.py`,
+`tarefa.md` e os serviços do systemd. Para pausar: `touch ~/work/lean-agente/PAUSADO`.

@@ -48,6 +48,9 @@ Quem lê o aviso decide: se valer a pena, escreve o Lean e abre o pull request d
 fecha o aviso. Se o projeto andar de novo, o aviso reabre com a novidade. Projetos que já estão no
 Lean de outro jeito ficam em `radar-ignorar.txt`.
 
+Para pedir o Lean de um projeto do radar, ponha a etiqueta `escrever` no aviso: o escritor de Lean
+lê o texto oficial e abre o pull request em rascunho (veja `.github/escritor/README.md`).
+
 O radar escolhe pelo resumo do projeto (ementa) e pelas palavras-chave da Câmara. Às vezes avisa de
 um projeto que só toca em imposto de passagem; é só fechar.
 

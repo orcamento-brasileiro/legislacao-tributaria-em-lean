@@ -1,0 +1,37 @@
+name: Escrever o Lean de um projeto
+
+# Quando o dono põe a etiqueta "escrever" num aviso do radar, este passo entra na rede Tailscale
+# como aparelho temporário (some ao terminar) e avisa o servidor, que chama o Claude para escrever
+# o Lean e abrir o pull request. O servidor confere de novo quem pôs a etiqueta.
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      aviso:
+        description: "Número do aviso"
+        required: true
+
+permissions: {}
+
+jobs:
+  avisar:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'escrever' && github.event.sender.login == 'guilhermeprokisch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Entra na rede Tailscale (aparelho temporário)
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Avisa o servidor
+        env:
+          AVISO: ${{ github.event.issue.number || inputs.aviso }}
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --max-time 30 \
+            -X POST "http://claude-browser:8787/escrever" \
+            -d "{\"issue\": ${AVISO}}"

@@ -1,0 +1,8 @@
+[Unit]
+Description=Escritor de Lean: conferência de reserva dos avisos com a etiqueta escrever
+
+[Service]
+Type=oneshot
+User=claude
+ExecStart=/home/claude/work/lean-agente/escrever.sh --todos
+TimeoutStartSec=6h
