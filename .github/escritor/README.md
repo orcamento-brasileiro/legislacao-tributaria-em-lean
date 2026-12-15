@@ -19,7 +19,17 @@ Claude, rodando num servidor do mantenedor, com a assinatura dele (sem chave de 
    `proposta`, e o robô passa a acompanhar o projeto. Se algo falhar, a etiqueta vira `não deu` e
    o motivo vai num comentário.
 
-Uma vez por dia o servidor também confere se ficou algum aviso com `escrever` sem resposta.
+O projeto não ganha arquivo próprio: o Claude escreve a mudança nos arquivos das leis que ele altera
+(veja `propostas/README.md`). Se a lei de hoje ainda não está no repositório, ele a escreve primeiro,
+e o pull request sai em dois passos.
+
+Quando o projeto vira lei com veto ou texto diferente em algo de que o Lean depende, o robô põe a
+etiqueta `ajustar` no pull request e chama o servidor de novo (`escrever.sh pr <número>`, com a
+tarefa `tarefa-ajustar.md`): o Claude ajusta o Lean à lei que saiu, o servidor confere e envia, e o
+robô junta na rodada seguinte.
+
+Uma vez por dia o servidor também confere se ficou algum aviso com `escrever` ou pull request com
+`ajustar` sem resposta.
 
 Quando o projeto não muda nenhuma conta de imposto (o radar às vezes pega projeto que só cita
 imposto), o Claude diz isso no aviso e não escreve nada.
@@ -39,4 +49,4 @@ antes pode tirar `juntarSozinho` do `proposta.json`.
 ## Arquivos
 
 Cópias do que roda no servidor, em `~/work/lean-agente/`: `escrever.sh`, `gatilho.py`,
-`tarefa.md` e os serviços do systemd. Para pausar: `touch ~/work/lean-agente/PAUSADO`.
+`tarefa.md`, `tarefa-ajustar.md`, `conferir_manifesto.py` e os serviços do systemd. Para pausar: `touch ~/work/lean-agente/PAUSADO`.

@@ -1,8 +1,13 @@
 # Projetos de lei
 
 A pasta `Legislacao` tem só a lei que vale hoje. Um projeto de lei entra aqui como um **pull request
-em rascunho**, que muda o Lean como o projeto mudaria a lei. Enquanto ele não vira lei, o pull
-request fica aberto.
+em rascunho** que muda os arquivos das leis que ele altera, como um projeto muda a lei: quem abre o
+pull request vê, linha por linha, o que mudaria. Enquanto ele não vira lei, o pull request fica
+aberto.
+
+A regra de hoje não é apagada. A regra nova entra ao lado, com a data em que começaria a valer
+(`Vigencia.desde`): antes dessa data vale a de hoje, depois a nova. Enquanto é projeto, a data fica
+vazia e vale a de hoje. Assim a mesma função responde por qualquer dia, antes e depois da lei.
 
 | No GitHub | Na lei |
 |---|---|
@@ -10,7 +15,7 @@ request fica aberto.
 | etiqueta | em que pé ele está: na Câmara, no Senado, esperando o presidente, virou lei, arquivado |
 | comentário do robô | cada votação, com o placar |
 | juntar o pull request | o presidente assinou e a lei saiu no Diário Oficial |
-| blocos tirados antes de juntar | os vetos do presidente |
+| ajuste antes de juntar | os vetos do presidente |
 | pull request fechado sem juntar | projeto rejeitado ou arquivado |
 
 ## O robô
@@ -26,16 +31,17 @@ Três vezes por dia, o robô (`.github/robo/robo.py`) olha cada pull request com
 
 Depois da comparação, ele segue um de dois caminhos:
 
-- **Os dispositivos de que o Lean depende estão iguais ou foram vetados.** Ele tira os blocos
-  vetados, preenche a data de publicação, roda o Lean e, se tudo passar, junta o pull request.
-- **Algum desses dispositivos mudou.** Ele não mexe em nada. Põe a etiqueta "precisa de revisão" e
-  diz no pull request o que mudou.
+- **Os dispositivos de que o Lean depende saíram iguais.** Ele preenche a data de publicação, roda
+  o Lean e, se tudo passar, junta o pull request.
+- **Algum desses dispositivos foi vetado ou mudou.** Ele não junta. Guarda o texto publicado em
+  `publicado.txt`, põe as etiquetas "ajustar" e "precisa de revisão" e chama o escritor de Lean, que
+  ajusta o Lean à lei que saiu (onde houve veto, continua a regra de hoje). Na rodada seguinte, o
+  robô preenche a data e junta.
 
-Depois de juntar, ele continua olhando a lei. Se o Congresso derrubar um veto, ele abre um aviso com
-o bloco que tinha saído.
+Depois de juntar, ele continua olhando a lei. Se o Congresso derrubar um veto, ele abre um aviso.
 
-O robô não usa inteligência artificial: só compara textos e tira pedaços marcados. Quem escreve o
-Lean de cada projeto é uma pessoa, uma vez, lendo o texto oficial.
+O robô não usa inteligência artificial: só compara textos e preenche marcas. Quem escreve e ajusta o
+Lean é o escritor (o Claude, num servidor; veja `.github/escritor/README.md`).
 
 ## O radar
 
@@ -62,26 +68,31 @@ isso não acontecer, se a versão principal ficar 50 dias parada, o robô faz ne
 
 ## Como um projeto entra
 
-Uma pasta `propostas/<nome>/` com:
+Uma pasta `propostas/<nome>/` (o nome é curto, como `pl-1361-2025`) com:
 
-- `proposta.json`: o número do projeto na Câmara e no Senado, a ementa, o arquivo Lean e se o robô
-  pode juntar sozinho (`juntarSozinho`);
+- `proposta.json`: o número do projeto na Câmara e no Senado, a ementa, os arquivos Lean que ele
+  muda (`modulos`) e se o robô pode juntar sozinho (`juntarSozinho`);
 - `autografo.txt`: o texto que foi à sanção, tirado do PDF oficial.
 
-E o arquivo Lean, com três tipos de marca:
+E a mudança nos arquivos da lei, com três tipos de marca, todas com o nome do projeto:
 
 ```lean
-def situacao : String := "projeto: enviado à sanção em 11/12/2026" -- @situacao
-def publicacao : Option Data := none -- @publicacao
+def situacaoPl1361 : String := "projeto: no Senado" -- @situacao pl-1361-2025
+def inicioPl1361 : Option Vigencia.Data := none -- @publicacao pl-1361-2025
 
--- @dispositivos art9 art9.§3
-... as regras e os teoremas que dependem do art. 9º, caput e § 3º ...
+-- @dispositivos pl-1361-2025: art2 art2.§1
+... a regra nova e os teoremas que dependem do art. 2º, caput e § 1º ...
 -- @fim
+
+def limiteNoDia (d : Vigencia.Data) : Rat := Vigencia.desde inicioPl1361 d limiteNovo limiteDeHoje
 ```
 
 Os rótulos são `art9` (o caput do artigo 9º), `art9.§3`, `art36.§u` (parágrafo único), `art2.VI`
-(inciso) e `art2.VI.a` (alínea). Se o presidente vetar o § 3º, só o bloco que depende dele sai. Se
-vetar o artigo 9º inteiro, saem todos os blocos que dependem dele.
+(inciso) e `art2.VI.a` (alínea). As marcas ficam no arquivo depois que o projeto vira lei: mostram
+de que lei veio cada regra.
+
+Se a lei que o projeto muda ainda não está no repositório, o pull request tem dois passos: o
+primeiro põe a lei como está hoje, o segundo a mudança do projeto.
 
 As datas de início vêm da conta em `Legislacao/Vigencia.lean`: o robô só preenche o dia da
 publicação.

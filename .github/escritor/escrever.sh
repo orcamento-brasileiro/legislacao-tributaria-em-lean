@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Escreve em Lean o projeto de um aviso do radar e abre o pull request de proposta.
+# O escritor de Lean. Roda no servidor, chamado pelo gatilho (gatilho.py) ou pela conferência diária.
 #
-#   escrever.sh <número do aviso>   (chamado pelo gatilho, quando o GitHub avisa)
-#   escrever.sh --todos             (conferência de reserva: todos os avisos com a etiqueta "escrever")
+#   escrever.sh <número>      escreve o projeto de um aviso do radar e abre o pull request
+#   escrever.sh pr <número>   o projeto virou lei diferente do enviado: ajusta o Lean do pull request
+#   escrever.sh --todos       conferência de reserva: avisos com "escrever" e PRs com "ajustar"
 #
-# Só trabalha em aviso aberto cuja etiqueta "escrever" foi posta pelo dono ou pelo radar (o robô do
-# próprio repositório). Um aviso por vez; os outros esperam na fila.
+# Só trabalha em aviso ou PR aberto cuja etiqueta foi posta pelo dono ou pelo robô do próprio
+# repositório. Um trabalho por vez; os outros esperam na fila.
 set -uo pipefail
 
 AQUI="$HOME/work/lean-agente"
@@ -18,6 +19,7 @@ exec >>"$LOG" 2>&1
 echo "=== $(date -Is) escrever.sh $*"
 
 if [ -e "$AQUI/PAUSADO" ]; then echo "pausado"; exit 0; fi
+
 # Fala com o GitHub como o robô orcamento-brasileiro-bot, não como a conta do servidor.
 chave() {
   GH_TOKEN=$("$AQUI/token-robo.sh") || { echo "não consegui a chave do robô"; exit 1; }
@@ -34,50 +36,82 @@ git_robo() {
 exec 9>"$AQUI/.trava"
 flock -w 14400 9 || { echo "fila parada há mais de 4 h; a conferência diária tenta de novo"; exit 0; }
 
-etiquetado_pelo_dono() {
+# Quem pôs a etiqueta $2 no aviso ou PR $1 (o último a pôr).
+etiqueta_valida() {
   local quem
   quem=$(gh api "repos/$REPO/issues/$1/events" --paginate \
-    -q '.[] | select(.event=="labeled" and .label.name=="escrever") | .actor.login' 2>/dev/null | tail -1)
+    -q ".[] | select(.event==\"labeled\" and .label.name==\"$2\") | .actor.login" 2>/dev/null | tail -1)
   [ "$quem" = "$DONO" ] || [ "$quem" = "github-actions[bot]" ]
 }
 
+# Chama o Claude com a tarefa $2 na pasta $1, sem chave nenhuma. Devolve o código de saída.
+claude_em() {
+  ( cd "$1" && timeout 60m env -u GH_TOKEN -u GITHUB_TOKEN claude -p \
+      --allowedTools "Read,Write,Edit,Glob,Grep,Bash(curl:*),Bash(pdftotext:*),Bash(python3:*),Bash(lake:*),Bash(ls:*),Bash(mkdir:*),Bash(cp:*),Bash(head:*),Bash(grep:*),Bash(wc:*)" \
+      --disallowedTools "Bash(gh:*),Bash(git:*),Bash(ssh:*),Bash(scp:*),Bash(rm:*),Bash(sudo:*)" \
+      < "$AQUI/$2" > "$AQUI/logs/claude-$3.txt" 2>&1 )
+}
+
+# Arquivos mudados no ramo $1 fora do permitido para o projeto $2 (vazio: tudo certo).
+fora_do_permitido() {
+  (cd "$1" && git status --porcelain -uall | awk '{print $2}') \
+    | grep -vE '^\.(aviso|resumo-pr|resumo-ajuste|nao-da|corpo-pr|ajuste)\.md$|^\.diff-projeto\.patch$|^\.baixa/|^\.lei-atual/|^\.lake/' \
+    | grep -vE "^(Legislacao\.lean|Legislacao/[A-Za-z0-9_/]+\.lean|propostas/$2/(autografo|publicado)\.txt|propostas/$2/proposta\.json)$"
+}
+
+# Confere o Lean e o manifesto do projeto $2 na pasta $1. Imprime o motivo se algo falhar.
+conferir() {
+  local w=$1 slug=$2 fora erros
+  fora=$(fora_do_permitido "$w" "$slug")
+  if [ -n "$fora" ]; then echo "O Claude mexeu em arquivos que não devia: $fora"; return; fi
+  if grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then echo "Ficou um sorry, admit ou axiom no Lean."; return; fi
+  if ! erros=$(python3 -I "$AQUI/conferir_manifesto.py" "$w" "$slug"); then
+    printf 'O proposta.json ou as marcas vieram erradas:\n\n%s\n' "$erros"; return
+  fi
+  if ! (cd "$w" && lake build > "$AQUI/logs/lake-$slug.txt" 2>&1); then
+    printf 'O Lean não passou:\n\n```\n%s\n```\n' "$(grep -A5 error "$AQUI/logs/lake-$slug.txt" | head -30)"; return
+  fi
+  if ! (cd "$w" && python3 -m unittest discover -s .github/robo -p 'teste_*.py' > "$AQUI/logs/testes-$slug.txt" 2>&1); then
+    echo "Os testes do robô não passaram."; return
+  fi
+}
+
+novo_ramo() {  # $1 pasta, $2 ref
+  git_robo -C "$AQUI/repo" fetch -q origin
+  git -C "$AQUI/repo" worktree remove --force "$1" 2>/dev/null; rm -rf "$1"
+  git -C "$AQUI/repo" worktree add -q --detach "$1" "$2"
+  cp -r "$AQUI/repo/.lake" "$1/" 2>/dev/null   # aproveita o que já foi compilado
+}
+
+# ---------------------------------------------------------------- um aviso do radar
+
 um() {
-  chave   # a chave dura 1 hora; pega outra a cada aviso
-  local n=$1 info estado etiquetas
+  chave   # a chave dura 1 hora; pega outra a cada trabalho
+  local n=$1 info estado etiquetas w="$AQUI/trabalho/$n" saida=0
   info=$(gh issue view "$n" -R "$REPO" --json state,labels,title,body) || { echo "#$n: não achei"; return; }
   estado=$(jq -r .state <<<"$info")
   etiquetas=$(jq -r '[.labels[].name] | join(",")' <<<"$info")
   if [ "$estado" != OPEN ] || [[ ",$etiquetas," != *",escrever,"* ]]; then
     echo "#$n: fechado ou sem a etiqueta escrever ($etiquetas)"; return
   fi
-  if ! etiquetado_pelo_dono "$n"; then
-    echo "#$n: a etiqueta não foi posta por $DONO nem pelo radar; ignoro"; return
-  fi
+  if ! etiqueta_valida "$n" escrever; then echo "#$n: a etiqueta não foi posta por $DONO nem pelo radar; ignoro"; return; fi
 
   gh issue edit "$n" -R "$REPO" --remove-label escrever --add-label escrevendo >/dev/null
   gh issue comment "$n" -R "$REPO" --body "Comecei a escrever o Lean deste projeto. Leva até uma hora." >/dev/null
 
-  local w="$AQUI/trabalho/$n" saida=0
   if [ "${PULAR_CLAUDE:-}" = 1 ] && [ -d "$w" ]; then
     echo "#$n: PULAR_CLAUDE=1, só confiro o que já está em $w"
   else
-  git_robo -C "$AQUI/repo" fetch -q origin
-  git -C "$AQUI/repo" worktree remove --force "$w" 2>/dev/null; rm -rf "$w"
-  git -C "$AQUI/repo" worktree add -q --detach "$w" origin/main
-  cp -r "$AQUI/repo/.lake" "$w/" 2>/dev/null   # aproveita o que já foi compilado
-  { echo "# Aviso #$n do radar: $(jq -r .title <<<"$info")"; echo; jq -r .body <<<"$info"; } > "$w/.aviso.md"
-
-  echo "#$n: chamando o Claude em $w"
-  ( cd "$w" && timeout 60m env -u GH_TOKEN -u GITHUB_TOKEN claude -p \
-      --allowedTools "Read,Write,Edit,Glob,Grep,Bash(curl:*),Bash(pdftotext:*),Bash(python3:*),Bash(lake:*),Bash(ls:*),Bash(mkdir:*),Bash(head:*),Bash(grep:*),Bash(wc:*)" \
-      --disallowedTools "Bash(gh:*),Bash(git:*),Bash(ssh:*),Bash(scp:*),Bash(rm:*),Bash(sudo:*)" \
-      < "$AQUI/tarefa.md" > "$AQUI/logs/claude-$n.txt" 2>&1 )
-  saida=$?
-  echo "#$n: Claude terminou com $saida"
+    novo_ramo "$w" origin/main
+    { echo "# Aviso #$n do radar: $(jq -r .title <<<"$info")"; echo; jq -r .body <<<"$info"; } > "$w/.aviso.md"
+    echo "#$n: chamando o Claude em $w"
+    claude_em "$w" tarefa.md "$n"; saida=$?
+    echo "#$n: Claude terminou com $saida"
   fi
   chave   # o Claude pode levar quase 1 hora
 
-  local motivo=""
+  local motivo="" slug=""
+  slug=$(cd "$w" && git status --porcelain -uall propostas | awk '{print $2}' | sed -nE 's#^propostas/([a-z0-9-]+)/.*#\1#p' | sort -u | head -1)
   if [ -f "$w/.nao-da.md" ]; then
     motivo="O Claude achou que não dá para escrever este projeto em Lean:
 
@@ -88,34 +122,12 @@ $(cat "$w/.nao-da.md")"
 \`\`\`
 $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
 \`\`\`"
+  elif [ -z "$slug" ]; then
+    motivo="O Claude não criou a pasta do projeto em propostas/."
   else
-    # Só estes arquivos podem mudar.
-    local fora
-    fora=$(cd "$w" && git status --porcelain -uall | awk '{print $2}' \
-      | grep -vE '^\.(aviso|resumo-pr|nao-da|corpo-pr)\.md$|^\.baixa/' \
-      | grep -vE '^(Legislacao\.lean|Legislacao/[A-Za-z0-9_]+\.lean|propostas/[a-z0-9-]+/(autografo\.txt|proposta\.json)|propostas/[a-z0-9-]+/)$')
-    if [ -n "$fora" ]; then motivo="O Claude mexeu em arquivos que não devia: $fora"; fi
-    if [ -z "$motivo" ] && grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then motivo="Ficou um sorry, admit ou axiom no Lean."; fi
-    local m_erros
-    if [ -z "$motivo" ] && ! m_erros=$(python3 -I "$AQUI/conferir_manifesto.py" "$w"); then
-      motivo="O proposta.json veio errado:
-
-$m_erros"
-    fi
+    motivo=$(conferir "$w" "$slug")
     if [ -z "$motivo" ] && [ ! -s "$w/.resumo-pr.md" ]; then motivo="Faltou o texto do pull request (.resumo-pr.md)."; fi
-    if [ -z "$motivo" ]; then
-      if ! (cd "$w" && lake build > "$AQUI/logs/lake-$n.txt" 2>&1); then
-        motivo="O Lean não passou:
-
-\`\`\`
-$(grep -A5 error "$AQUI/logs/lake-$n.txt" | head -30)
-\`\`\`"
-      elif ! (cd "$w" && python3 -m unittest discover -s .github/robo -p 'teste_*.py' > "$AQUI/logs/testes-$n.txt" 2>&1); then
-        motivo="Os testes do robô não passaram."
-      fi
-    fi
   fi
-
   if [ -n "$motivo" ]; then
     gh issue edit "$n" -R "$REPO" --remove-label escrevendo --add-label "não deu" >/dev/null
     gh issue comment "$n" -R "$REPO" --body "$motivo" >/dev/null
@@ -123,16 +135,27 @@ $(grep -A5 error "$AQUI/logs/lake-$n.txt" | head -30)
     return
   fi
 
-  local slug titulo ramo
-  slug=$(cd "$w" && git status --porcelain -uall propostas | awk '{print $2}' | sed -E 's#propostas/([^/]+)/.*#\1#' | head -1)
+  local titulo ramo nome
   titulo=$(head -1 "$w/.resumo-pr.md" | sed 's/^# *//')
+  nome=$(jq -r .nome "$w/propostas/$slug/proposta.json")
   ramo="proposta/$slug"
   (
-    cd "$w" && git switch -q -c "$ramo" && git add Legislacao.lean Legislacao propostas \
+    cd "$w" && git switch -q -c "$ramo" || exit 1
+    if [ -d .lei-atual ]; then
+      # Primeiro passo: a lei como está hoje. Segundo: a mudança do projeto.
+      mkdir -p .final && (cd .lei-atual && find . -type f) | while read -r f; do
+        mkdir -p ".final/$(dirname "$f")"; cp "$f" ".final/$f" 2>/dev/null; cp ".lei-atual/$f" "$f"; done
+      (cd .lei-atual && find . -type f | sed 's#^\./##') | xargs git add \
+      && git_robo commit -q -m "A lei de hoje que o $nome muda" -m "Escrito pelo Claude no servidor (aviso #$n do radar)."
+      (cd .final && find . -type f) | while read -r f; do cp ".final/$f" "$f"; done
+    fi
+    git add Legislacao.lean Legislacao propostas/"$slug" \
     && git_robo commit -q -m "$titulo" -m "Escrito pelo Claude no servidor a partir do aviso #$n do radar." \
     && git_robo push -q origin "$ramo"
   ) || { gh issue comment "$n" -R "$REPO" --body "Escrevi, mas não consegui enviar o ramo." >/dev/null; return; }
-  { tail -n +2 "$w/.resumo-pr.md"; echo; echo "Escrito pelo Claude no servidor, a partir do aviso #$n do radar. **Confira o texto oficial antes de aprovar.**"; } > "$w/.corpo-pr.md"
+  { tail -n +2 "$w/.resumo-pr.md"; echo
+    [ -d "$w/.lei-atual" ] && echo "O primeiro commit põe no repositório a lei como está hoje; o segundo, a mudança do projeto." && echo
+    echo "Escrito pelo Claude no servidor, a partir do aviso #$n do radar. **Confira o texto oficial antes de aprovar.**"; } > "$w/.corpo-pr.md"
   local url
   url=$(gh pr create -R "$REPO" --draft --base main --head "$ramo" --label proposta \
           --title "$titulo" --body-file "$w/.corpo-pr.md")
@@ -142,10 +165,61 @@ $(grep -A5 error "$AQUI/logs/lake-$n.txt" | head -30)
   git -C "$AQUI/repo" worktree remove --force "$w"
 }
 
+# ---------------------------------------------------------------- ajustar um PR à lei que saiu
+
+ajustar() {
+  chave
+  local n=$1 info ramo etiquetas w="$AQUI/trabalho/pr-$n" saida=0 slug motivo
+  info=$(gh pr view "$n" -R "$REPO" --json state,labels,headRefName,title) || { echo "PR #$n: não achei"; return; }
+  etiquetas=$(jq -r '[.labels[].name] | join(",")' <<<"$info")
+  ramo=$(jq -r .headRefName <<<"$info")
+  if [ "$(jq -r .state <<<"$info")" != OPEN ] || [[ ",$etiquetas," != *",ajustar,"* ]]; then
+    echo "PR #$n: fechado ou sem a etiqueta ajustar"; return
+  fi
+  if ! etiqueta_valida "$n" ajustar; then echo "PR #$n: a etiqueta não foi posta por $DONO nem pelo robô; ignoro"; return; fi
+  gh pr comment "$n" -R "$REPO" --body "Comecei a ajustar o Lean à lei publicada. Leva até uma hora." >/dev/null
+
+  novo_ramo "$w" "origin/$ramo"
+  slug=$(git -C "$w" diff --name-only origin/main...HEAD | sed -nE 's#^propostas/([a-z0-9-]+)/proposta\.json$#\1#p' | head -1)
+  [ -n "$slug" ] || { echo "PR #$n: sem proposta.json"; return; }
+  git -C "$w" diff origin/main...HEAD -- Legislacao Legislacao.lean > "$w/.diff-projeto.patch"
+  jq -r '"# \(.nome) virou a \(.lei.nome)\n\nVetados: \(.lei.vetados | join(", "))\n"' "$w/propostas/$slug/proposta.json" > "$w/.ajuste.md"
+  gh pr view "$n" -R "$REPO" --json comments -q '.comments[-1].body' >> "$w/.ajuste.md"
+  echo "PR #$n: chamando o Claude em $w"
+  claude_em "$w" tarefa-ajustar.md "pr-$n"; saida=$?
+  chave
+  if [ $saida -ne 0 ]; then
+    motivo="O Claude parou com erro ($saida) ao ajustar."
+  else
+    motivo=$(conferir "$w" "$slug")
+    [ -z "$motivo" ] && [ ! -s "$w/.resumo-ajuste.md" ] && motivo="Faltou o resumo do ajuste (.resumo-ajuste.md)."
+  fi
+  if [ -n "$motivo" ]; then
+    gh pr comment "$n" -R "$REPO" --body "Não consegui ajustar: $motivo" >/dev/null
+    gh pr edit "$n" -R "$REPO" --remove-label ajustar >/dev/null
+    echo "PR #$n: não deu"; return
+  fi
+  python3 -I - "$w/propostas/$slug/proposta.json" <<'PY'
+import json, sys
+p = sys.argv[1]; m = json.load(open(p)); m["ajustado"] = True
+open(p, "w").write(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
+PY
+  ( cd "$w" && git add Legislacao.lean Legislacao "propostas/$slug" \
+    && git_robo commit -q -m "Ajusta o Lean à lei publicada" -m "Escrito pelo Claude no servidor." \
+    && git_robo push -q origin "HEAD:$ramo" ) || { gh pr comment "$n" -R "$REPO" --body "Ajustei, mas não consegui enviar." >/dev/null; return; }
+  gh pr comment "$n" -R "$REPO" --body-file "$w/.resumo-ajuste.md" >/dev/null
+  gh pr edit "$n" -R "$REPO" --remove-label ajustar >/dev/null
+  echo "PR #$n: ajustado"
+  git -C "$AQUI/repo" worktree remove --force "$w"
+}
+
 if [ "${1:-}" = "--todos" ]; then
   for n in $(gh issue list -R "$REPO" --label escrever --state open --json number -q '.[].number'); do um "$n"; done
+  for n in $(gh pr list -R "$REPO" --label ajustar --state open --json number -q '.[].number'); do ajustar "$n"; done
+elif [ "${1:-}" = pr ] && [[ "${2:-}" =~ ^[0-9]+$ ]]; then
+  ajustar "$2"
 elif [[ "${1:-}" =~ ^[0-9]+$ ]]; then
   um "$1"
 else
-  echo "uso: escrever.sh <número> | --todos"; exit 2
+  echo "uso: escrever.sh <número> | pr <número> | --todos"; exit 2
 fi

@@ -57,6 +57,14 @@ for arq in [raiz / "propostas" / projeto / "proposta.json"]:
                     erros.append(f"{x}, linha {b.inicio + 1}: o dispositivo {d} não existe no texto enviado")
     if fontes and n_blocos == 0:
         erros.append(f"nenhum bloco -- @dispositivos {projeto}: ... nos módulos")
+    vetados = (m.get("lei") or {}).get("vetados") or []
+    for x, f in fontes.items():
+        try:
+            atingidos = lean.atingidos(f, projeto, vetados)
+        except ValueError:
+            continue
+        if atingidos:
+            erros.append(f"{x}: ainda há bloco que depende de dispositivo vetado ({', '.join(atingidos)})")
     for marca in ("publicacao", "situacao"):
         n = sum(lean.tem(f, marca, projeto) for f in fontes.values())
         if fontes and n != 1:
