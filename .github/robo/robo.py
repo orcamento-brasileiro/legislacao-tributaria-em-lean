@@ -1,0 +1,465 @@
+"""Robô dos projetos de lei.
+
+Para cada pull request aberto com a etiqueta "proposta":
+
+1. pergunta à Câmara e ao Senado em que pé está o projeto e troca a etiqueta de situação;
+2. escreve no PR cada votação nova, com o placar;
+3. quando o projeto vira lei, baixa o texto publicado no Planalto e compara com o texto que foi à
+   sanção, dispositivo por dispositivo. Se os dispositivos de que o Lean depende estão iguais ou
+   vetados, tira os blocos vetados, põe a data de publicação, roda o Lean e, se passar, junta o PR.
+   Se algo de que o Lean depende mudou, não mexe: põe a etiqueta "precisa de revisão" e explica.
+
+Depois de juntar, continua olhando a lei: se o Congresso derrubar um veto, abre um aviso com o
+bloco que tinha saído.
+
+Uso:  python robo.py            (no GitHub Actions, com GH_TOKEN)
+      python robo.py --seco     (só mostra o que faria, sem escrever nada no GitHub)
+      python robo.py --seco --ramo proposta/pl-6155-2026   (testa um ramo local, sem PR)
+"""
+
+from __future__ import annotations
+
+import argparse
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+import lean
+import texto
+
+CAMARA = "https://dadosabertos.camara.leg.br/api/v2"
+SENADO = "https://legis.senado.leg.br/dadosabertos"
+AGENTE = "robo-legislacao-tributaria-em-lean (+https://github.com/orcamento-brasileiro/legislacao-tributaria-em-lean)"
+
+SITUACOES = {
+    "na Câmara": "1d76db",
+    "no Senado": "5319e7",
+    "esperando o presidente": "fbca04",
+    "virou lei": "0e8a16",
+    "vetado inteiro": "b60205",
+    "arquivado": "6a737d",
+}
+REVISAO = "precisa de revisão"
+PROPOSTA = "proposta"
+MARCA = "<!-- estado do robô: {} -->"
+
+SECO = False
+RAIZ = Path(__file__).resolve().parents[2]
+
+
+# ---------------------------------------------------------------- rede
+
+
+def baixar(url: str, json_: bool = True, tentativas: int = 3):
+    for i in range(tentativas):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": AGENTE, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                dados = r.read()
+            if not json_:
+                for cod in ("utf-8", "latin-1"):
+                    try:
+                        return dados.decode(cod)
+                    except UnicodeDecodeError:
+                        pass
+            return json.loads(dados)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            erro = e
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            erro = e
+        time.sleep(5 * (i + 1))
+    print(f"  falhou: {url}: {erro}", file=sys.stderr)
+    return None
+
+
+# ---------------------------------------------------------------- GitHub
+
+
+def gh(*args: str, entrada: str | None = None, escreve: bool = False) -> str:
+    if escreve and SECO:
+        print("  [seco] gh " + " ".join(args)[:300])
+        return ""
+    r = subprocess.run(["gh", *args], input=entrada, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def git(*args: str, cwd: Path, escreve: bool = False) -> str:
+    if escreve and SECO:
+        print("  [seco] git " + " ".join(args))
+        return ""
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def garantir_etiquetas() -> None:
+    existentes = {e["name"] for e in json.loads(gh("label", "list", "--limit", "200", "--json", "name"))}
+    cores = {**SITUACOES, REVISAO: "d93f0b", PROPOSTA: "c5def5"}
+    for nome, cor in cores.items():
+        if nome not in existentes:
+            gh("label", "create", nome, "--color", cor, escreve=True)
+
+
+def comentar(pr: int, corpo: str) -> None:
+    print(f"  comentário no PR #{pr}:\n" + "\n".join("    " + l for l in corpo.splitlines()))
+    gh("pr", "comment", str(pr), "--body-file", "-", entrada=corpo, escreve=True)
+
+
+def ler_estado(corpo_pr: str) -> dict:
+    m = re.search(r"<!-- estado do robô: (\{.*?\}) -->", corpo_pr or "", re.S)
+    return json.loads(m.group(1)) if m else {}
+
+
+def gravar_estado(pr: int, corpo_pr: str, estado: dict) -> None:
+    marca = MARCA.format(json.dumps(estado, ensure_ascii=False, sort_keys=True))
+    if re.search(r"<!-- estado do robô: .*? -->", corpo_pr or "", re.S):
+        novo = re.sub(r"<!-- estado do robô: .*? -->", lambda _: marca, corpo_pr, flags=re.S)
+    else:
+        novo = (corpo_pr or "").rstrip() + "\n\n" + marca + "\n"
+    if novo != corpo_pr:
+        gh("pr", "edit", str(pr), "--body-file", "-", entrada=novo, escreve=True)
+
+
+def trocar_situacao(pr: int, atuais: list[str], nova: str) -> None:
+    tirar = [e for e in atuais if e in SITUACOES and e != nova]
+    args = ["pr", "edit", str(pr), "--add-label", nova]
+    for e in tirar:
+        args += ["--remove-label", e]
+    gh(*args, escreve=True)
+
+
+# ---------------------------------------------------------------- Câmara e Senado
+
+
+def consultar(m: dict) -> dict:
+    info: dict = {"votacoes": [], "camara": None, "senado": None}
+    if m.get("camara"):
+        c = m["camara"]
+        prop = baixar(f"{CAMARA}/proposicoes/{c}")
+        tram = baixar(f"{CAMARA}/proposicoes/{c}/tramitacoes") or {"dados": []}
+        vot = baixar(f"{CAMARA}/proposicoes/{c}/votacoes") or {"dados": []}
+        info["camara"] = {
+            "situacao": ((prop or {}).get("dados", {}).get("statusProposicao") or {}).get("descricaoSituacao") or "",
+            "tramitacoes": sorted(tram["dados"], key=lambda t: t["dataHora"]),
+        }
+        for v in vot["dados"]:
+            d = v["descricao"]
+            if re.match(r"(Aprovad|Rejeitad)[oa]s? (o|a)s? [Rr]equerimento|Alteração do Regime", d):
+                continue
+            placar = re.search(r"Sim: (\d+); Não: (\d+)(?:; Abstenç(?:ão|ões): (\d+))?", d)
+            info["votacoes"].append({
+                "id": f"camara:{v['id']}", "casa": "Câmara", "data": v["data"],
+                "resultado": "aprovou" if v.get("aprovacao") == 1 else "rejeitou" if v.get("aprovacao") == 0 else "",
+                "descricao": d,
+                "placar": placar.groups() if placar else None,
+            })
+    s = m.get("senado")
+    if s:
+        lista = baixar(f"{SENADO}/processo?sigla={s['sigla']}&numero={s['numero']}&ano={s['ano']}") or []
+        if lista:
+            p = lista[0]
+            info["senado"] = {"situacao": p.get("situacaoAtual") or "", "tramitando": p.get("tramitando"),
+                              "codigoMateria": p.get("codigoMateria")}
+            for v in baixar(f"{SENADO}/votacao?codigoMateria={p['codigoMateria']}") or []:
+                votos = [x.get("siglaVotoParlamentar") for x in v.get("votos") or []]
+                placar = (str(votos.count("Sim")), str(votos.count("Não")), str(votos.count("Abstenção"))) if votos else None
+                info["votacoes"].append({
+                    "id": f"senado:{v['codigoSessaoVotacao']}", "casa": "Senado", "data": v["dataSessao"],
+                    "resultado": {"A": "aprovou", "R": "rejeitou"}.get(v.get("resultadoVotacao"), ""),
+                    "descricao": v.get("descricaoVotacao") or "",
+                    "placar": placar,
+                })
+    info["votacoes"].sort(key=lambda v: (v["data"], v["id"]))
+    return info
+
+
+def achar_lei(m: dict, desde: str) -> dict | None:
+    """Procura, nas leis assinadas desde `desde`, uma com a mesma ementa do projeto."""
+    alvo = texto.normalizar(m["ementa"])
+    ano0 = int(desde[:4])
+    melhores = []
+    for ano in range(ano0, date.today().year + 1):
+        ini = desde.replace("-", "") if ano == ano0 else f"{ano}0101"
+        tipo = "LCP" if m.get("tipo") == "lcp" else "LEI"
+        r = baixar(f"{SENADO}/legislacao/lista?tipo={tipo}&ano={ano}&dataInicio={ini}") or {}
+        docs = (((r.get("ListaDocumento") or {}).get("documentos") or {}).get("documento")) or []
+        for d in docs:
+            nota = difflib.SequenceMatcher(None, alvo, texto.normalizar(d.get("ementa", ""))).ratio()
+            melhores.append((nota, d))
+    melhores.sort(key=lambda x: -x[0])
+    if not melhores or melhores[0][0] < 0.9:
+        return None
+    d = melhores[0][1]
+    det = baixar(f"{SENADO}/legislacao/{d['id']}") or {}
+    pubs = ((((det.get("DetalheDocumento") or {}).get("documentos") or {}).get("documento") or [{}])[0]
+            .get("publicacoes") or {}).get("publicacao") or []
+    original = [p for p in pubs if "Original" in (p.get("dispositivo") or "")] or pubs
+    dia, mes, ano = (original[0]["data"] if original else d["dataassinatura"]).split("/")
+    binario = next((p.get("idBinario") for p in original if p.get("idBinario")), None)
+    return {"numero": int(d["numero"]), "assinatura": d["dataassinatura"], "nome": d["normaNome"],
+            "publicacao": [int(ano), int(mes), int(dia)], "semelhanca": round(melhores[0][0], 3),
+            "senado": d["id"], "binario": binario}
+
+
+def texto_publicado(m: dict, lei: dict) -> tuple[str, str] | None:
+    """O texto do Diário Oficial: primeiro pela cópia do Senado, depois pelo Planalto."""
+    fontes = []
+    if lei.get("binario"):
+        fontes.append(f"https://legis.senado.leg.br/norma/{lei['senado']}/publicacao/{lei['binario']}")
+    fontes.append(url_planalto(m, lei))
+    for url in fontes:
+        pagina = baixar(url, json_=False)
+        if pagina and len(texto.artigos(texto.html_para_texto(pagina))) > 0:
+            return texto.html_para_texto(pagina), url
+    return None
+
+
+def url_planalto(m: dict, lei: dict) -> str:
+    ano = int(lei["assinatura"].split("/")[2])
+    if m.get("tipo") == "lcp":
+        return f"https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp{lei['numero']}.htm"
+    q = 2023 + 4 * ((ano - 2023) // 4)
+    return f"https://www.planalto.gov.br/ccivil_03/_ato{q}-{q + 3}/{ano}/lei/l{lei['numero']}.htm"
+
+
+def situacao(info: dict, lei: dict | None) -> str:
+    cam = (info.get("camara") or {}).get("situacao", "")
+    sen = (info.get("senado") or {}).get("situacao", "")
+    despachos = " ".join(t["despacho"] for t in (info.get("camara") or {}).get("tramitacoes", [])[-15:])
+    if lei:
+        return "virou lei"
+    if "VETAD" in sen.upper() and "TOTAL" in sen.upper():
+        return "vetado inteiro"
+    if "ARQUIVAD" in (sen + " " + cam).upper():
+        return "arquivado"
+    if "SANÇÃO" in sen.upper() or "Aguardando Sanção" in cam or re.search(r"à sanção", despachos):
+        return "esperando o presidente"
+    if (info.get("senado") or {}).get("tramitando") == "Sim":
+        return "no Senado"
+    return "na Câmara"
+
+
+# ---------------------------------------------------------------- textos
+
+
+def texto_votacao(v: dict) -> str:
+    placar = ""
+    if v["placar"]:
+        sim, nao, abst = v["placar"]
+        placar = f" — {sim} a favor, {nao} contra" + (f", {abst} abstenções" if abst and abst != "0" else "")
+    else:
+        placar = " — votação simbólica (sem placar)"
+    dia = "/".join(reversed(v["data"].split("-")))
+    return f"- **{dia}, {v['casa']}** ({v['resultado'] or 'resultado não informado'}){placar}: {v['descricao']}"
+
+
+def ler_manifesto(raiz: Path) -> tuple[Path, dict] | None:
+    achados = sorted(raiz.glob("propostas/*/proposta.json"))
+    return (achados[0], json.loads(achados[0].read_text())) if achados else None
+
+
+# ---------------------------------------------------------------- quando vira lei
+
+
+def aplicar_lei(pasta: Path, manifesto_path: Path, m: dict, lei: dict, publicado: str) -> dict:
+    """Compara, tira os vetados, põe a data e roda o Lean. Devolve o resultado."""
+    enviado = (pasta / m["textoEnviado"]).read_text()
+    cmp = texto.comparar(enviado, publicado)
+    modulo = pasta / m["modulo"]
+    fonte = modulo.read_text()
+    deps = lean.dependencias(fonte)
+    problemas = sorted(d for d in deps if d in cmp["diferentes"])
+    res = {"comparacao": cmp, "problemas": problemas, "removidos": [], "lean": None}
+    if cmp["artigos_publicados"] == 0:
+        res["problemas"] = ["não consegui ler os artigos do texto publicado"]
+        return res
+    if problemas:
+        return res
+    novo, removidos = lean.tirar_vetados(fonte, cmp["vetados"])
+    a, me, d = lei["publicacao"]
+    novo = lean.por_publicacao(novo, a, me, d)
+    novo = lean.por_situacao(novo, f"{lei['nome']}, publicada em {d:02d}/{me:02d}/{a}")
+    res["removidos"] = [{"dispositivos": b.dispositivos, "lean": lean.trecho(fonte, b)} for b in removidos]
+    modulo.write_text(novo)
+    m["lei"] = {**lei, "vetados": cmp["vetados"], "blocosRemovidos": res["removidos"]}
+    manifesto_path.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
+    r = subprocess.run(["lake", "build"], cwd=pasta, capture_output=True, text=True)
+    res["lean"] = {"ok": r.returncode == 0, "saida": (r.stdout + r.stderr)[-3000:]}
+    return res
+
+
+def relatorio(m: dict, lei: dict, res: dict) -> str:
+    cmp = res["comparacao"]
+    linhas = [f"## O {m['nome']} virou a {lei['nome']}", "",
+              f"Texto publicado: {lei.get('fonte') or url_planalto(m, lei)}", ""]
+    if cmp["vetados"]:
+        linhas += [f"**Vetados ({len(cmp['vetados'])}):** " + ", ".join(cmp["vetados"]), ""]
+    else:
+        linhas += ["**Sem vetos.**", ""]
+    if res["removidos"]:
+        linhas += ["**Blocos do Lean tirados por causa dos vetos:**", ""]
+        for b in res["removidos"]:
+            linhas += [f"- depende de {', '.join(b['dispositivos'])}"]
+        linhas.append("")
+    if res["problemas"]:
+        linhas += ["**Parei: mudou algo de que o Lean depende.** Precisa de alguém ler o texto publicado.",
+                   "", "Dispositivos diferentes do texto que foi à sanção: " + ", ".join(res["problemas"]), ""]
+    outros = [d for d in cmp["diferentes"] if d not in res["problemas"]]
+    if outros:
+        linhas += [f"Outros dispositivos com texto diferente, que o Lean não usa ({len(outros)}): "
+                   + ", ".join(outros[:40]), ""]
+    if res["lean"] is not None:
+        if res["lean"]["ok"]:
+            linhas += ["O Lean passou com o texto da lei."]
+        else:
+            linhas += ["**O Lean não passou depois de tirar os vetados.** Não juntei.", "",
+                       "```", res["lean"]["saida"][-1500:], "```"]
+    return "\n".join(linhas)
+
+
+# ---------------------------------------------------------------- um PR
+
+
+def cuidar(pr: dict) -> None:
+    numero, ramo = pr["number"], pr["headRefName"]
+    etiquetas = [e["name"] for e in pr["labels"]]
+    print(f"PR #{numero} ({ramo})")
+    estado = ler_estado(pr["body"])
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "ramo"
+        git("fetch", "origin", ramo, cwd=RAIZ)
+        git("worktree", "add", "--detach", str(pasta), f"origin/{ramo}", cwd=RAIZ)
+        try:
+            achado = ler_manifesto(pasta)
+            if not achado:
+                print("  sem propostas/*/proposta.json; nada a fazer")
+                return
+            mpath, m = achado
+            info = consultar(m)
+            lei = None
+            if estado.get("situacao") in ("esperando o presidente", "virou lei") or \
+                    situacao(info, None) == "esperando o presidente":
+                lei = achar_lei(m, m.get("desde", "2000-01-01"))
+            nova = situacao(info, lei)
+            print(f"  situação: {nova}" + (f" ({lei['nome']})" if lei else ""))
+
+            if nova not in etiquetas:
+                trocar_situacao(numero, etiquetas, nova)
+            vistos = set(estado.get("votacoes", []))
+            novas = [v for v in info["votacoes"] if v["id"] not in vistos]
+            if novas:
+                titulo = "## Votações" if not vistos else "## Votação nova"
+                comentar(numero, titulo + "\n\n" + "\n".join(texto_votacao(v) for v in novas))
+            if nova != estado.get("situacao") and estado.get("situacao"):
+                comentar(numero, f"Situação mudou: **{estado['situacao']}** → **{nova}**.")
+            estado["votacoes"] = sorted(vistos | {v["id"] for v in novas})
+            estado["situacao"] = nova
+
+            if lei and estado.get("lei") != lei["numero"]:
+                achado_texto = texto_publicado(m, lei)
+                if not achado_texto:
+                    print("  o texto ainda não foi publicado; tento de novo na próxima rodada")
+                else:
+                    publicado, lei["fonte"] = achado_texto
+                    res = aplicar_lei(pasta, mpath, m, lei, publicado)
+                    comentar(numero, relatorio(m, lei, res))
+                    estado["lei"] = lei["numero"]
+                    if res["problemas"] or not (res["lean"] or {}).get("ok"):
+                        gh("pr", "edit", str(numero), "--add-label", REVISAO, escreve=True)
+                    else:
+                        git("add", "-A", cwd=pasta, escreve=True)
+                        git("-c", "user.name=robo-propostas", "-c",
+                            "user.email=robo-propostas@users.noreply.github.com",
+                            "commit", "-m", f"{m['nome']} virou a {lei['nome']}", cwd=pasta, escreve=True)
+                        git("push", "origin", f"HEAD:{ramo}", cwd=pasta, escreve=True)
+                        if m.get("juntarSozinho"):
+                            gh("pr", "ready", str(numero), escreve=True)
+                            gh("pr", "merge", str(numero), "--squash", "--delete-branch", escreve=True)
+            gravar_estado(numero, pr["body"], estado)
+        finally:
+            git("worktree", "remove", "--force", str(pasta), cwd=RAIZ)
+
+
+# ---------------------------------------------------------------- depois de juntar: vetos derrubados
+
+
+def vigiar_vetos() -> None:
+    for mpath in sorted(RAIZ.glob("propostas/*/proposta.json")):
+        m = json.loads(mpath.read_text())
+        lei = m.get("lei")
+        if not lei or not lei.get("vetados"):
+            continue
+        # O Planalto atualiza o texto quando um veto cai; a cópia do Diário Oficial não muda.
+        pagina = baixar(url_planalto(m, lei), json_=False)
+        if not pagina:
+            continue
+        cmp = texto.comparar((RAIZ / m["textoEnviado"]).read_text(), texto.html_para_texto(pagina))
+        voltaram = [d for d in lei["vetados"] if d in cmp["iguais"]]
+        if not voltaram:
+            continue
+        titulo = f"{lei['nome']}: veto derrubado ({', '.join(voltaram)})"
+        abertos = gh("issue", "list", "--state", "all", "--search", titulo, "--json", "title")
+        if titulo in abertos:
+            continue
+        blocos = [b for b in lei.get("blocosRemovidos", []) if any(texto.atingido(d, voltaram) for d in b["dispositivos"])]
+        corpo = [f"O Congresso derrubou o veto de {', '.join(voltaram)} da {lei['nome']}.",
+                 f"Texto: {url_planalto(m, lei)}", "", "Blocos do Lean que tinham saído e podem voltar:", ""]
+        for b in blocos:
+            corpo += ["```lean", b["lean"], "```", ""]
+        print(f"  aviso: {titulo}")
+        gh("issue", "create", "--title", titulo, "--body-file", "-", entrada="\n".join(corpo), escreve=True)
+
+
+# ---------------------------------------------------------------- começo
+
+
+def main() -> None:
+    global SECO
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seco", action="store_true")
+    ap.add_argument("--ramo", help="testa um ramo local, sem PR (só com --seco)")
+    a = ap.parse_args()
+    SECO = a.seco
+    if a.ramo:
+        pr = {"number": 0, "headRefName": a.ramo, "labels": [], "body": ""}
+        global git
+        original = git
+
+        def git_local(*args, cwd, escreve=False):  # usa o ramo local, sem buscar no GitHub
+            if args[:1] == ("fetch",):
+                return ""
+            if args[:2] == ("worktree", "add"):
+                args = args[:-1] + (a.ramo,)
+            return original(*args, cwd=cwd, escreve=escreve)
+
+        git = git_local
+        cuidar(pr)
+        return
+    if not SECO:
+        garantir_etiquetas()
+    prs = json.loads(gh("pr", "list", "--state", "open", "--label", PROPOSTA, "--json",
+                        "number,headRefName,labels,body", "--limit", "100"))
+    for pr in prs:
+        try:
+            cuidar(pr)
+        except Exception as e:  # um PR com problema não para os outros
+            print(f"  erro no PR #{pr['number']}: {e}", file=sys.stderr)
+    vigiar_vetos()
+
+
+if __name__ == "__main__":
+    main()

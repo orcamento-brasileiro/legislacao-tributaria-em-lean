@@ -1,0 +1,181 @@
+"""Compara o texto que foi à sanção com o texto publicado da lei.
+
+Os dois textos são quebrados em dispositivos (artigo, parágrafo, inciso, alínea), cada um com um
+rótulo como ``art9``, ``art9.§3``, ``art2.VI`` ou ``art7.§1.IV``. O rótulo do artigo (``art9``)
+é só o texto do caput, sem os parágrafos.
+
+A comparação ignora maiúsculas, acentos, espaços e pontuação: só as letras e os números contam.
+O que estiver entre aspas (a nova redação de outra lei) fica dentro do dispositivo que a cita.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import unicodedata
+
+ROMANOS = r"(?:X{0,3})(?:IX|IV|V?I{0,3})"
+
+# Linhas que o PDF do autógrafo repete em cada página.
+_LIXO_PDF = [
+    re.compile(r"^\d{6,}$"),
+    re.compile(r"^https?://\S+$"),
+    re.compile(r"^Assinado por chancela.*$"),
+    re.compile(r"^Data do Documento:.*$"),
+    re.compile(r"^\d{1,3}$"),
+]
+
+# Notas que o Planalto põe no meio do texto.
+_NOTAS = re.compile(
+    r"\((?:Vide|Produção de efeitos?|Redação dada|Incluíd[oa]|Vigência|Promulgação|Regulamento)"
+    r"[^)]*\)",
+    re.I,
+)
+
+
+def limpar_pdf(texto: str) -> str:
+    linhas = [l for l in texto.splitlines() if not any(p.match(l.strip()) for p in _LIXO_PDF)]
+    return "\n".join(linhas)
+
+
+def html_para_texto(pagina: str) -> str:
+    pagina = re.sub(r"(?is)<(style|script|head)\b.*?</\1>", " ", pagina)
+    pagina = re.sub(r"(?is)<strike\b.*?</strike>", " ", pagina)  # texto antigo riscado
+    pagina = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</tr>", "\n", pagina)
+    texto = html.unescape(re.sub(r"<[^>]+>", " ", pagina))
+    return _NOTAS.sub(" ", texto)
+
+
+def normalizar(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s.replace("º", "o").replace("°", "o").replace("ª", "a"))
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def _sem_aspas(texto: str) -> str:
+    """Troca o que está entre aspas por espaços, mantendo as posições."""
+    saida = list(texto)
+    nivel = 0  # aspas dentro de aspas: "na alínea “d” do inciso"
+    for i, c in enumerate(texto):
+        if c == "“":
+            nivel += 1
+        if nivel:
+            saida[i] = " "
+        if c == "”":
+            nivel = max(0, nivel - 1)
+    return "".join(saida)
+
+
+def corpo(texto: str) -> str:
+    """Do "Art. 1º" até a última frase antes da assinatura ou dos anexos."""
+    inicio = re.search(r"\bArt\.?\s*1\s*[ºo°]", texto)
+    if not inicio:
+        return ""
+    texto = texto[inicio.start():]
+    fim = re.search(
+        r"\n\s*(?:CÂMARA DOS DEPUTADOS|SENADO FEDERAL|Brasília,|ANEXO\b)", texto
+    )
+    return texto[: fim.start()] if fim else texto
+
+
+def artigos(texto: str) -> dict[int, str]:
+    """Quebra em artigos, sem confundir com o "Art." citado entre aspas."""
+    texto = re.sub(r"\s+", " ", corpo(texto))
+    mascara = _sem_aspas(texto)
+    achados = []
+    esperado = 1
+    for m in re.finditer(r"\bArt\.?\s*(\d+)\s*(?:[ºo°]|\.)?", mascara):
+        n = int(m.group(1))
+        if n == esperado:
+            achados.append((n, m.start()))
+            esperado += 1
+    saida = {}
+    for i, (n, ini) in enumerate(achados):
+        fim = achados[i + 1][1] if i + 1 < len(achados) else len(texto)
+        saida[n] = texto[ini:fim].strip()
+    return saida
+
+
+_PADROES = [
+    ("par", re.compile(r"(?:(?<=[.:;] )|^)(§\s*(\d+)\s*[ºo°]?|Parágrafo único)\.?\s")),
+    ("inc", re.compile(r"(?:(?<=[.:;] )|(?<=; e )|(?<=; ou )|^)(" + ROMANOS + r")\s*[–—-]\s")),
+    ("ali", re.compile(r"(?:(?<=[:;] )|(?<=; e )|(?<=; ou )|^)([a-z])\)\s")),
+]
+
+
+def dispositivos(n: int, texto_artigo: str) -> dict[str, str]:
+    """Rótulo -> texto do próprio dispositivo (sem os filhos)."""
+    mascara = _sem_aspas(texto_artigo)
+    marcas = []
+    for tipo, padrao in _PADROES:
+        for m in padrao.finditer(mascara):
+            if tipo == "inc" and not m.group(1):
+                continue
+            if tipo == "par":
+                rot = "§u" if m.group(1).startswith("Par") else f"§{m.group(2)}"
+            else:
+                rot = m.group(1)
+            marcas.append((m.start(), tipo, rot))
+    marcas.sort()
+    saida: dict[str, str] = {}
+    pai_par = pai_inc = None
+    inicio_anterior, rotulo_anterior = 0, f"art{n}"
+    for pos, tipo, rot in marcas:
+        saida[rotulo_anterior] = texto_artigo[inicio_anterior:pos].strip()
+        if tipo == "par":
+            pai_par, pai_inc = f"art{n}.{rot}", None
+            rotulo = pai_par
+        elif tipo == "inc":
+            pai_inc = f"{pai_par or f'art{n}'}.{rot}"
+            rotulo = pai_inc
+        else:
+            rotulo = f"{pai_inc or pai_par or f'art{n}'}.{rot}"
+        inicio_anterior, rotulo_anterior = pos, rotulo
+    saida[rotulo_anterior] = texto_artigo[inicio_anterior:].strip()
+    return saida
+
+
+def _sem_rotulo(s: str) -> str:
+    s = re.sub(r"^(Art\.?\s*\d+\s*[ºo°]?\.?|§\s*\d+\s*[ºo°]?\.?|Parágrafo único\.?|"
+               + ROMANOS + r"\s*[–—-]|[a-z]\))\s*", "", s.strip())
+    return normalizar(s)
+
+
+def todos(texto: str) -> dict[str, str]:
+    saida = {}
+    for n, t in artigos(texto).items():
+        for rot, s in dispositivos(n, t).items():
+            saida[rot] = _sem_rotulo(s)
+    return saida
+
+
+def ancestrais(rotulo: str) -> list[str]:
+    partes = rotulo.split(".")
+    return [".".join(partes[:i]) for i in range(1, len(partes))]
+
+
+def comparar(enviado: str, publicado: str) -> dict:
+    """O que foi vetado, o que mudou e o que é igual, dispositivo por dispositivo."""
+    a, b = todos(enviado), todos(publicado)
+    vetados, diferentes, iguais = [], [], []
+    for rot, s in a.items():
+        if rot not in b:
+            # Se um ancestral foi vetado inteiro, o dispositivo some junto.
+            if any(b.get(x) == "vetado" for x in ancestrais(rot)):
+                vetados.append(rot)
+            else:
+                diferentes.append(rot)
+        elif b[rot] == "vetado" and s != "vetado":
+            vetados.append(rot)
+        elif b[rot] == s:
+            iguais.append(rot)
+        else:
+            diferentes.append(rot)
+    sobrando = [r for r in b if r not in a]
+    return {"vetados": vetados, "diferentes": diferentes + sobrando, "iguais": iguais,
+            "artigos_enviados": len(artigos(enviado)), "artigos_publicados": len(artigos(publicado))}
+
+
+def atingido(rotulo: str, vetados: list[str]) -> bool:
+    """Um bloco que depende de `rotulo` cai se ele ou um ancestral dele foi vetado."""
+    return rotulo in vetados or any(x in vetados for x in ancestrais(rotulo))

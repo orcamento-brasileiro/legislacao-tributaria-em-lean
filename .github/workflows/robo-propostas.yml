@@ -1,0 +1,30 @@
+name: Robô dos projetos de lei
+
+# Olha a Câmara e o Senado três vezes por dia (6h, 12h e 18h em Brasília).
+on:
+  schedule:
+    - cron: "17 9,15,21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency: robo-propostas
+
+jobs:
+  robo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Instala o Lean (só é usado quando um projeto vira lei)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Roda o robô
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/robo/robo.py

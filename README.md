@@ -13,12 +13,19 @@ para alguns exemplos. Alguns exemplos:
   milhões";
 - "a herança no RJ cobra a alíquota sobre tudo, então herdar mais pode deixar menos".
 
-São **1.378 teoremas**, sem `sorry` nem axioma novo.
+São **1.385 teoremas**, sem `sorry` nem axioma novo.
 
 Faz parte do [Orçamento Brasileiro](https://orcamentobrasileiro.com.br), que mostra de onde vem e
 para onde vai o dinheiro público. Os estudos feitos com estas regras (onde estão os degraus, quanto
 imposto cada família paga) ficam no
 [projeto principal](https://github.com/orcamento-brasileiro/orcamento-brasileiro).
+
+## Projetos de lei
+
+A pasta `Legislacao` tem só a lei que vale hoje. Cada projeto de lei em andamento é um pull request
+em rascunho, que um robô acompanha na Câmara e no Senado: troca a etiqueta de situação, anota as
+votações e, quando o projeto vira lei, tira os trechos vetados e junta. Como funciona:
+[propostas](propostas/README.md).
 
 ## O que já está escrito
 
@@ -57,6 +64,8 @@ imposto cada família paga) ficam no
 | [Reforma](Legislacao/Reforma.lean) | IBS e CBS: crédito, cobrança "por fora", transição e cashback |
 | [AnexosLc214](Legislacao/AnexosLc214.lean) | o que paga zero, 40% ou 70% da alíquota |
 | [Seletivo](Legislacao/Seletivo.lean) | o Imposto Seletivo |
+| [Cbs2027](Legislacao/Cbs2027.lean) | a CBS de 2027 (Resolução do Senado 61/2026) e a água mineral, que passa a pagar a CBS cheia |
+| [Vigencia](Legislacao/Vigencia.lean) | quando cada regra começa a valer ("o primeiro dia do quarto mês depois da publicação") |
 | [RegimesCombustiveisSaude](Legislacao/RegimesCombustiveisSaude.lean), [RegimesFinanceiros](Legislacao/RegimesFinanceiros.lean), [RegimesImoveis](Legislacao/RegimesImoveis.lean), [RegimesServicos](Legislacao/RegimesServicos.lean) | os regimes específicos |
 
 **Estados e cidades**

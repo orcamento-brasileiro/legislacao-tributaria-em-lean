@@ -11,6 +11,8 @@ import Legislacao.Icms
 import Legislacao.Dividendos
 import Legislacao.CidadesReforma
 import Legislacao.Seletivo
+import Legislacao.Vigencia
+import Legislacao.Cbs2027
 import Legislacao.Patrimonio
 import Legislacao.Royalties
 import Legislacao.Investimentos
