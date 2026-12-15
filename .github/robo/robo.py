@@ -262,9 +262,24 @@ def texto_votacao(v: dict) -> str:
         sim, nao, abst = v["placar"]
         placar = f" — {sim} a favor, {nao} contra" + (f", {abst} abstenções" if abst and abst != "0" else "")
     else:
-        placar = " — votação simbólica (sem placar)"
+        placar = ""
     dia = "/".join(reversed(v["data"].split("-")))
     return f"- **{dia}, {v['casa']}** ({v['resultado'] or 'resultado não informado'}){placar}: {v['descricao']}"
+
+
+def comentario_votacoes(votacoes: list[dict], primeira: bool) -> str:
+    """As votações com placar em cima; as simbólicas (emendas, destaques) recolhidas."""
+    com = [v for v in votacoes if v["placar"]]
+    sem = [v for v in votacoes if not v["placar"]]
+    linhas = ["## Votações" if primeira else "## Votação nova", ""]
+    linhas += [texto_votacao(v) for v in com]
+    if sem:
+        if com:
+            linhas += ["", f"<details><summary>Votações simbólicas, sem placar ({len(sem)})</summary>", ""]
+        linhas += [texto_votacao(v) for v in sem]
+        if com:
+            linhas += ["", "</details>"]
+    return "\n".join(linhas)
 
 
 def ler_manifesto(raiz: Path) -> tuple[Path, dict] | None:
@@ -362,8 +377,7 @@ def cuidar(pr: dict) -> None:
             vistos = set(estado.get("votacoes", []))
             novas = [v for v in info["votacoes"] if v["id"] not in vistos]
             if novas:
-                titulo = "## Votações" if not vistos else "## Votação nova"
-                comentar(numero, titulo + "\n\n" + "\n".join(texto_votacao(v) for v in novas))
+                comentar(numero, comentario_votacoes(novas, primeira=not vistos))
             if nova != estado.get("situacao") and estado.get("situacao"):
                 comentar(numero, f"Situação mudou: **{estado['situacao']}** → **{nova}**.")
             estado["votacoes"] = sorted(vistos | {v["id"] for v in novas})
