@@ -42,7 +42,10 @@ um() {
   gh issue edit "$n" -R "$REPO" --remove-label escrever --add-label escrevendo >/dev/null
   gh issue comment "$n" -R "$REPO" --body "Comecei a escrever o Lean deste projeto. Leva até uma hora." >/dev/null
 
-  local w="$AQUI/trabalho/$n"
+  local w="$AQUI/trabalho/$n" saida=0
+  if [ "${PULAR_CLAUDE:-}" = 1 ] && [ -d "$w" ]; then
+    echo "#$n: PULAR_CLAUDE=1, só confiro o que já está em $w"
+  else
   git -C "$AQUI/repo" fetch -q origin
   git -C "$AQUI/repo" worktree remove --force "$w" 2>/dev/null; rm -rf "$w"
   git -C "$AQUI/repo" worktree add -q --detach "$w" origin/main
@@ -54,8 +57,9 @@ um() {
       --allowedTools "Read,Write,Edit,Glob,Grep,Bash(curl:*),Bash(pdftotext:*),Bash(python3:*),Bash(lake:*),Bash(ls:*),Bash(mkdir:*),Bash(head:*),Bash(grep:*),Bash(wc:*)" \
       --disallowedTools "Bash(gh:*),Bash(git:*),Bash(ssh:*),Bash(scp:*),Bash(rm:*),Bash(sudo:*)" \
       < "$AQUI/tarefa.md" > "$AQUI/logs/claude-$n.txt" 2>&1 )
-  local saida=$?
+  saida=$?
   echo "#$n: Claude terminou com $saida"
+  fi
 
   local motivo=""
   if [ -f "$w/.nao-da.md" ]; then
@@ -72,6 +76,7 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
     # Só estes arquivos podem mudar.
     local fora
     fora=$(cd "$w" && git status --porcelain -uall | awk '{print $2}' \
+      | grep -vE '^\.(aviso|resumo-pr|nao-da|corpo-pr)\.md$' \
       | grep -vE '^(Legislacao\.lean|Legislacao/[A-Za-z0-9_]+\.lean|propostas/[a-z0-9-]+/(autografo\.txt|proposta\.json)|propostas/[a-z0-9-]+/)$')
     if [ -n "$fora" ]; then motivo="O Claude mexeu em arquivos que não devia: $fora"; fi
     if [ -z "$motivo" ] && grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then motivo="Ficou um sorry, admit ou axiom no Lean."; fi
