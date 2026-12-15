@@ -37,6 +37,25 @@ o bloco que tinha saído.
 O robô não usa inteligência artificial: só compara textos e tira pedaços marcados. Quem escreve o
 Lean de cada projeto é uma pessoa, uma vez, lendo o texto oficial.
 
+## O radar
+
+São centenas de projetos sobre imposto, e a maioria nunca é votada. Por isso o robô não acompanha
+todos: ele olha as votações do plenário da Câmara e o que o Senado aprovou (no plenário ou numa
+comissão que decide sozinha). Quando um projeto sobre imposto aparece ali e ainda não tem pull
+request, ele abre um aviso (issue) com a etiqueta `radar`, dizendo o que aconteceu e onde ver.
+
+Quem lê o aviso decide: se valer a pena, escreve o Lean e abre o pull request do projeto; se não,
+fecha o aviso. Se o projeto andar de novo, o aviso reabre com a novidade. Projetos que já estão no
+Lean de outro jeito ficam em `radar-ignorar.txt`.
+
+O radar escolhe pelo resumo do projeto (ementa) e pelas palavras-chave da Câmara. Às vezes avisa de
+um projeto que só toca em imposto de passagem; é só fechar.
+
+## Ligado o tempo todo
+
+O GitHub desliga os robôs agendados de um repositório público que passa 60 dias sem mudança. Para
+isso não acontecer, se a versão principal ficar 50 dias parada, o robô faz nela um commit vazio.
+
 ## Como um projeto entra
 
 Uma pasta `propostas/<nome>/` com:
@@ -67,5 +86,7 @@ publicação.
 
 - Um veto dentro de um trecho que muda outra lei (o texto entre aspas) não é separado: o artigo todo
   aparece como "mudou" e, se o Lean depende dele, o robô pede revisão.
+- O radar não vê projeto aprovado numa comissão da Câmara que decide sozinha; ele aparece quando
+  chegar ao Senado.
 - O robô acha a lei pela ementa. Se a ementa mudar muito na sanção, ele não acha e o pull request
   fica em "esperando o presidente" até alguém olhar.

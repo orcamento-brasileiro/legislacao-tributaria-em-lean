@@ -1,10 +1,15 @@
 name: Robô dos projetos de lei
 
-# Olha a Câmara e o Senado três vezes por dia (6h, 12h e 18h em Brasília).
+# Olha a Câmara e o Senado três vezes por dia (6h, 12h e 18h em Brasília): acompanha os projetos
+# que têm pull request e avisa (radar) quando outro projeto sobre imposto é votado.
 on:
   schedule:
     - cron: "17 9,15,21 * * *"
   workflow_dispatch:
+    inputs:
+      dias:
+        description: "Quantos dias para trás o radar olha"
+        default: "3"
 
 permissions:
   contents: write
@@ -27,4 +32,4 @@ jobs:
       - name: Roda o robô
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/robo/robo.py
+        run: python3 .github/robo/robo.py --dias "${{ inputs.dias || '3' }}"

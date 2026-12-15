@@ -1,0 +1,4 @@
+# Projetos que o radar não precisa avisar, porque já estão no Lean de outro jeito.
+# Uma linha por projeto, como a Câmara e o Senado escrevem ("PLP 299/2026").
+PLP 299/2026   # virou a Lei Complementar 239/2026, já no Lean
+PRS 76/2026    # virou a Resolução do Senado 61/2026, já em Legislacao/Cbs2027.lean

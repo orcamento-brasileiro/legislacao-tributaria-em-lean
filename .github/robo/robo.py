@@ -34,6 +34,7 @@ from datetime import date
 from pathlib import Path
 
 import lean
+import radar
 import texto
 
 CAMARA = "https://dadosabertos.camara.leg.br/api/v2"
@@ -108,7 +109,7 @@ def git(*args: str, cwd: Path, escreve: bool = False) -> str:
 
 def garantir_etiquetas() -> None:
     existentes = {e["name"] for e in json.loads(gh("label", "list", "--limit", "200", "--json", "name"))}
-    cores = {**SITUACOES, REVISAO: "d93f0b", PROPOSTA: "c5def5"}
+    cores = {**SITUACOES, REVISAO: "d93f0b", PROPOSTA: "c5def5", radar.RADAR: "0052cc"}
     for nome, cor in cores.items():
         if nome not in existentes:
             gh("label", "create", nome, "--color", cor, escreve=True)
@@ -438,6 +439,25 @@ def vigiar_vetos() -> None:
         gh("issue", "create", "--title", titulo, "--body-file", "-", entrada="\n".join(corpo), escreve=True)
 
 
+# ---------------------------------------------------------------- manter ligado
+
+
+def manter_ligado(dias: int = 50) -> None:
+    """O GitHub desliga os robôs agendados de repositório público parado há 60 dias.
+
+    Se a versão principal está sem mudança há `dias` dias, o robô faz um commit vazio nela.
+    """
+    ultimo = git("log", "-1", "--format=%cs", "origin/main", cwd=RAIZ).strip()
+    parado = (date.today() - date.fromisoformat(ultimo)).days
+    print(f"última mudança na versão principal: {ultimo} ({parado} dias)")
+    if parado < dias:
+        return
+    git("-c", "user.name=robo-propostas", "-c", "user.email=robo-propostas@users.noreply.github.com",
+        "commit", "--allow-empty", "-m", f"Robô: mantém o agendamento ligado ({parado} dias sem mudança)",
+        cwd=RAIZ, escreve=True)
+    git("push", "origin", "HEAD:main", cwd=RAIZ, escreve=True)
+
+
 # ---------------------------------------------------------------- começo
 
 
@@ -446,6 +466,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seco", action="store_true")
     ap.add_argument("--ramo", help="testa um ramo local, sem PR (só com --seco)")
+    ap.add_argument("--dias", type=int, default=3, help="quantos dias para trás o radar olha")
     a = ap.parse_args()
     SECO = a.seco
     if a.ramo:
@@ -473,6 +494,8 @@ def main() -> None:
         except Exception as e:  # um PR com problema não para os outros
             print(f"  erro no PR #{pr['number']}: {e}", file=sys.stderr)
     vigiar_vetos()
+    radar.rodar(baixar, gh, RAIZ, a.dias, SECO)
+    manter_ligado()
 
 
 if __name__ == "__main__":
