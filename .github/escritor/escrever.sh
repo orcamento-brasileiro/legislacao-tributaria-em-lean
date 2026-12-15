@@ -18,6 +18,19 @@ exec >>"$LOG" 2>&1
 echo "=== $(date -Is) escrever.sh $*"
 
 if [ -e "$AQUI/PAUSADO" ]; then echo "pausado"; exit 0; fi
+# Fala com o GitHub como o robô orcamento-brasileiro-bot, não como a conta do servidor.
+chave() {
+  GH_TOKEN=$("$AQUI/token-robo.sh") || { echo "não consegui a chave do robô"; exit 1; }
+  export GH_TOKEN
+}
+chave
+ROBO=orcamento-brasileiro-bot
+ROBO_ID=$(gh api "users/$ROBO%5Bbot%5D" -q .id)
+git_robo() {
+  git -c credential.helper= -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+      -c user.name="$ROBO[bot]" -c user.email="$ROBO_ID+$ROBO[bot]@users.noreply.github.com" "$@"
+}
+
 exec 9>"$AQUI/.trava"
 flock -w 14400 9 || { echo "fila parada há mais de 4 h; a conferência diária tenta de novo"; exit 0; }
 
@@ -29,6 +42,7 @@ etiquetado_pelo_dono() {
 }
 
 um() {
+  chave   # a chave dura 1 hora; pega outra a cada aviso
   local n=$1 info estado etiquetas
   info=$(gh issue view "$n" -R "$REPO" --json state,labels,title,body) || { echo "#$n: não achei"; return; }
   estado=$(jq -r .state <<<"$info")
@@ -47,7 +61,7 @@ um() {
   if [ "${PULAR_CLAUDE:-}" = 1 ] && [ -d "$w" ]; then
     echo "#$n: PULAR_CLAUDE=1, só confiro o que já está em $w"
   else
-  git -C "$AQUI/repo" fetch -q origin
+  git_robo -C "$AQUI/repo" fetch -q origin
   git -C "$AQUI/repo" worktree remove --force "$w" 2>/dev/null; rm -rf "$w"
   git -C "$AQUI/repo" worktree add -q --detach "$w" origin/main
   cp -r "$AQUI/repo/.lake" "$w/" 2>/dev/null   # aproveita o que já foi compilado
@@ -61,6 +75,7 @@ um() {
   saida=$?
   echo "#$n: Claude terminou com $saida"
   fi
+  chave   # o Claude pode levar quase 1 hora
 
   local motivo=""
   if [ -f "$w/.nao-da.md" ]; then
@@ -108,9 +123,8 @@ $(grep -A5 error "$AQUI/logs/lake-$n.txt" | head -30)
   ramo="proposta/$slug"
   (
     cd "$w" && git switch -q -c "$ramo" && git add Legislacao.lean Legislacao propostas \
-    && git -c user.name="robo-escritor" -c user.email="robo-escritor@users.noreply.github.com" \
-         commit -q -m "$titulo" -m "Escrito pelo Claude no servidor a partir do aviso #$n do radar." \
-    && git push -q origin "$ramo"
+    && git_robo commit -q -m "$titulo" -m "Escrito pelo Claude no servidor a partir do aviso #$n do radar." \
+    && git_robo push -q origin "$ramo"
   ) || { gh issue comment "$n" -R "$REPO" --body "Escrevi, mas não consegui enviar o ramo." >/dev/null; return; }
   { tail -n +2 "$w/.resumo-pr.md"; echo; echo "Escrito pelo Claude no servidor, a partir do aviso #$n do radar. **Confira o texto oficial antes de aprovar.**"; } > "$w/.corpo-pr.md"
   local url
