@@ -28,7 +28,7 @@ citados.
 
 - O servidor não tem nada aberto na internet: o gatilho escuta só dentro da máquina, e o
   `tailscale serve` leva até ele a porta 8787 da rede privada.
-- Na rede Tailscale, os aparelhos temporários do GitHub (etiqueta `tag:ci`) só alcançam essa porta.
+- Na rede Tailscale, os aparelhos temporários do GitHub (etiqueta `tag:escritor`) só alcançam essa porta.
 - O Claude do servidor não recebe a chave do GitHub e não pode usar `git`, `gh`, `ssh` nem `sudo`.
   Quem envia o ramo e abre o pull request é o `escrever.sh`, depois de conferir.
 
