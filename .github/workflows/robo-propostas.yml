@@ -33,3 +33,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/robo/robo.py --dias "${{ inputs.dias || '3' }}"
+      # Avisos com a etiqueta "escrever" (o radar põe em todo aviso novo) vão para o escritor de Lean
+      # no servidor. Avisos criados pelo robô não disparam o escrever.yml, por isso o chamado é aqui.
+      - name: Procura avisos para escrever
+        id: pendentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "avisos=$(gh issue list --label escrever --state open --json number -q '[.[].number] | join(" ")')" >> "$GITHUB_OUTPUT"
+      - name: Entra na rede Tailscale (aparelho temporário)
+        if: steps.pendentes.outputs.avisos != ''
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:escritor
+      - name: Chama o escritor de Lean
+        if: steps.pendentes.outputs.avisos != ''
+        env:
+          AVISOS: ${{ steps.pendentes.outputs.avisos }}
+        run: |
+          for n in $AVISOS; do
+            curl -fsS --retry 5 --retry-all-errors --max-time 30 \
+              -X POST "http://claude-browser:8787/escrever" -d "{\"issue\": $n}"
+          done

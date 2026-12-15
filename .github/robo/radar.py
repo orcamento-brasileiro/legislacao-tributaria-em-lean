@@ -3,10 +3,11 @@
 São centenas de projetos sobre imposto, e a maioria nunca é votada. O radar não escreve Lean: ele
 olha as votações do plenário da Câmara e o que o Senado aprovou (no plenário ou numa comissão que
 decide sozinha) e, quando um desses projetos é sobre imposto, abre um aviso (issue) com a etiqueta
-"radar". Se o projeto já tem pull request de proposta, o robô das propostas cuida dele e o radar
-fica quieto.
+"radar" e a etiqueta "escrever". Se o projeto já tem pull request de proposta, o robô das propostas
+cuida dele e o radar fica quieto.
 
-Quem lê o aviso decide se vale escrever o Lean e abrir o pull request.
+A etiqueta "escrever" faz o escritor de Lean (no servidor, veja .github/escritor) ler o texto oficial,
+escrever o Lean e abrir o pull request em rascunho, sozinho.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from datetime import date, timedelta
 CAMARA = "https://dadosabertos.camara.leg.br/api/v2"
 SENADO = "https://legis.senado.leg.br/dadosabertos"
 RADAR = "radar"
+ESCREVER = "escrever"
 
 TIPOS = {"PL", "PLP", "PEC", "MPV", "PLV", "PDL", "PRS"}
 
@@ -167,7 +169,7 @@ def rodar(baixar, gh, raiz, dias: int, seco: bool) -> None:
             if seco:
                 print("\n".join("    " + l for l in corpo.splitlines()[:12]))
             else:
-                gh("issue", "create", "--title", titulo, "--label", RADAR, "--body-file", "-", entrada=corpo)
+                gh("issue", "create", "--title", titulo, "--label", RADAR, "--label", ESCREVER, "--body-file", "-", entrada=corpo)
             continue
         m = re.search(r"<!-- radar: (\[.*?\]) -->", aviso["body"] or "", re.S)
         vistos = set(json.loads(m.group(1))) if m else set()

@@ -4,7 +4,8 @@
 #   escrever.sh <número do aviso>   (chamado pelo gatilho, quando o GitHub avisa)
 #   escrever.sh --todos             (conferência de reserva: todos os avisos com a etiqueta "escrever")
 #
-# Só trabalha em aviso aberto cuja etiqueta "escrever" foi posta pelo dono. Um aviso por vez.
+# Só trabalha em aviso aberto cuja etiqueta "escrever" foi posta pelo dono ou pelo radar (o robô do
+# próprio repositório). Um aviso por vez; os outros esperam na fila.
 set -uo pipefail
 
 AQUI="$HOME/work/lean-agente"
@@ -18,13 +19,13 @@ echo "=== $(date -Is) escrever.sh $*"
 
 if [ -e "$AQUI/PAUSADO" ]; then echo "pausado"; exit 0; fi
 exec 9>"$AQUI/.trava"
-flock -w 3600 9 || { echo "outro trabalho em andamento há mais de 1 h; desisto"; exit 0; }
+flock -w 14400 9 || { echo "fila parada há mais de 4 h; a conferência diária tenta de novo"; exit 0; }
 
 etiquetado_pelo_dono() {
   local quem
   quem=$(gh api "repos/$REPO/issues/$1/events" --paginate \
-    -q '[.[] | select(.event=="labeled" and .label.name=="escrever")] | last | .actor.login' 2>/dev/null | tail -1)
-  [ "$quem" = "$DONO" ]
+    -q '.[] | select(.event=="labeled" and .label.name=="escrever") | .actor.login' 2>/dev/null | tail -1)
+  [ "$quem" = "$DONO" ] || [ "$quem" = "github-actions[bot]" ]
 }
 
 um() {
@@ -36,7 +37,7 @@ um() {
     echo "#$n: fechado ou sem a etiqueta escrever ($etiquetas)"; return
   fi
   if ! etiquetado_pelo_dono "$n"; then
-    echo "#$n: a etiqueta não foi posta por $DONO; ignoro"; return
+    echo "#$n: a etiqueta não foi posta por $DONO nem pelo radar; ignoro"; return
   fi
 
   gh issue edit "$n" -R "$REPO" --remove-label escrever --add-label escrevendo >/dev/null

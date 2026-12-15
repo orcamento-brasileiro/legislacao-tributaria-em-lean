@@ -6,23 +6,27 @@ Claude, rodando num servidor do mantenedor, com a assinatura dele (sem chave de 
 
 ## Como funciona
 
-1. O radar abre um aviso (issue) quando um projeto sobre imposto anda no Congresso.
-2. O mantenedor põe a etiqueta `escrever` no aviso que vale a pena.
-3. O passo `escrever.yml` do GitHub entra na rede privada do mantenedor (Tailscale) como um aparelho
-   temporário, que some ao terminar, e manda ao servidor só o número do aviso.
-4. O servidor (`escrever.sh`) confere no GitHub se a etiqueta foi mesmo posta pelo mantenedor. Se
-   foi, troca a etiqueta para `escrevendo` e chama o Claude com a tarefa fixa de `tarefa.md`: ler o
+1. O radar abre um aviso (issue) quando um projeto sobre imposto é votado no Congresso, já com a
+   etiqueta `escrever`. O mantenedor também pode pôr a etiqueta à mão num aviso antigo.
+2. Logo depois, o robô (ou o passo `escrever.yml`, quando a etiqueta é posta à mão) entra na rede
+   privada do mantenedor (Tailscale) como um aparelho temporário, que some ao terminar, e manda ao
+   servidor só o número do aviso.
+3. O servidor (`escrever.sh`) confere no GitHub se a etiqueta foi posta pelo radar ou pelo
+   mantenedor. Se foi, troca a etiqueta para `escrevendo` e chama o Claude com a tarefa fixa de `tarefa.md`: ler o
    texto oficial, escrever o Lean com as marcas de artigo, rodar o Lean.
-5. O servidor confere o resultado sem o Claude: só os arquivos permitidos mudaram, nada de `sorry`,
+4. O servidor confere o resultado sem o Claude: só os arquivos permitidos mudaram, nada de `sorry`,
    o Lean passa e os testes do robô passam. Aí abre o pull request em rascunho, com a etiqueta
    `proposta`, e o robô passa a acompanhar o projeto. Se algo falhar, a etiqueta vira `não deu` e
    o motivo vai num comentário.
 
 Uma vez por dia o servidor também confere se ficou algum aviso com `escrever` sem resposta.
 
-Nada entra na lei principal sem o mantenedor aprovar o pull request. O Lean confere as contas, mas
-não confere se a leitura da lei está certa: antes de aprovar, compare os blocos com os artigos
-citados.
+Quando o projeto não muda nenhuma conta de imposto (o radar às vezes pega projeto que só cita
+imposto), o Claude diz isso no aviso e não escreve nada.
+
+O Lean confere as contas, mas não confere se a leitura da lei está certa. Os pull requests escritos
+pelo servidor seguem a regra dos outros: juntam sozinhos quando o projeto vira lei. Quem quiser ler
+antes pode tirar `juntarSozinho` do `proposta.json`.
 
 ## Segurança
 
