@@ -1,0 +1,5 @@
+name = "legislacao_tributaria"
+defaultTargets = ["Orcamento"]
+
+[[lean_lib]]
+name = "Orcamento"

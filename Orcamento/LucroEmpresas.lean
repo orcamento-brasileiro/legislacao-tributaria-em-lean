@@ -1,0 +1,129 @@
+import Orcamento.Simples
+
+/-!
+# IRPJ e CSLL: lucro presumido, lucro real e a saída do Simples
+
+Textos lidos no Planalto em 15/12/2026:
+
+- Lei 9.249/1995, art. 3º: IRPJ de 15%; § 1º: adicional de 10% sobre a parte do lucro "real,
+  presumido ou arbitrado" que passar de R$ 20.000 por mês (R$ 240.000 no ano);
+- Lei 9.249, art. 15: base presumida do IRPJ, 8% da receita (comércio e indústria), 1,6%
+  (revenda de combustível), 16% (transporte de passageiros), 32% (serviços em geral);
+- Lei 9.249, art. 20 (redação da LC 167/2019): base presumida da CSLL, 32% (serviços do art. 15,
+  § 1º, III), 38,4% (inciso IV) e 12% (demais);
+- Lei 7.689/1988, art. 3º, III: CSLL de 9% para as empresas em geral;
+- Lei 9.715/1998, art. 8º, I: PIS de 0,65% sobre o faturamento; Lei 9.718/1998, art. 8º: Cofins
+  de 3% (regime cumulativo, o do lucro presumido);
+- Lei 8.212/1991, art. 22, I: INSS patronal de 20% sobre a folha (fora do Simples). RAT (1% a
+  3%) e terceiros (cerca de 5,8%) ficam de fora: o modelo é favorável ao lucro presumido;
+- LC 224/2025, art. 4º, § 4º, VII e § 5º, na redação da LC 239/2026: os percentuais de presunção
+  sobem 20% só sobre a receita que passar de R$ 5 milhões no ano. Na saída do Simples (R$ 4,8
+  milhões) isso ainda não pesa.
+
+Valores anuais.
+-/
+
+namespace LucroEmpresas
+
+/-- IRPJ + CSLL sobre uma base de IRPJ `bi` e uma base de CSLL `bc` (no lucro real as duas são o
+lucro). -/
+def irpjCsll (bi bc : Rat) : Rat :=
+  15/100 * bi + 10/100 * max 0 (bi - 240000) + 9/100 * bc
+
+/-- O acréscimo da LC 224/239 na presunção: 20% a mais só sobre a receita acima de R$ 5 milhões. -/
+def basePresumida (pct receita : Rat) : Rat :=
+  pct * min receita 5000000 + pct * (12/10) * max 0 (receita - 5000000)
+
+/-- Lucro presumido, só IRPJ e CSLL. `pi` e `pc` são os percentuais de presunção. -/
+def presumido (pi pc receita : Rat) : Rat :=
+  irpjCsll (basePresumida pi receita) (basePresumida pc receita)
+
+def real (lucro : Rat) : Rat := irpjCsll lucro lucro
+
+/-- **Serviços: o lucro presumido empata com o real exatamente na margem de 32%.** Para quem já
+passa do adicional, o presumido é melhor se o lucro de verdade for maior que 32% da receita, e
+pior se for menor. Vale para qualquer receita até R$ 5 milhões. -/
+theorem servicos_empate (receita lucro : Rat) (h1 : 750000 ≤ receita) (h2 : receita ≤ 5000000)
+    (h3 : 240000 ≤ lucro) :
+    real lucro - presumido (32/100) (32/100) receita = 34/100 * (lucro - 32/100 * receita) := by
+  simp only [real, presumido, irpjCsll, basePresumida]
+  have a : min receita 5000000 = receita := by grind
+  have b : max 0 (receita - 5000000) = 0 := by grind
+  have c : max 0 (lucro - 240000) = lucro - 240000 := by grind
+  have d : max 0 (32/100 * receita + 32/100 * (12/10) * 0 - 240000)
+      = 32/100 * receita - 240000 := by grind
+  rw [a, b, d, c]
+  grind
+
+/-- **Comércio: o empate não é em 8% nem em 12%.** As bases presumidas do IRPJ (8%) e da CSLL
+(12%) são diferentes, e o empate com o lucro real fica em 9,06% de margem: 0,0308 / 0,34. -/
+theorem comercio_empate (receita lucro : Rat) (h1 : 3000000 ≤ receita) (h2 : receita ≤ 5000000)
+    (h3 : 240000 ≤ lucro) :
+    real lucro - presumido (8/100) (12/100) receita = 34/100 * lucro - 308/10000 * receita := by
+  simp only [real, presumido, irpjCsll, basePresumida]
+  have a : min receita 5000000 = receita := by grind
+  have b : max 0 (receita - 5000000) = 0 := by grind
+  have c : max 0 (lucro - 240000) = lucro - 240000 := by grind
+  have d : max 0 (8/100 * receita + 8/100 * (12/10) * 0 - 240000)
+      = 8/100 * receita - 240000 := by grind
+  rw [a, b, d, c]
+  grind
+
+theorem margem_empate_comercio : (308/10000 : Rat) / (34/100) = 77/850 ∧
+    (77/850 : Rat) > 905/10000 ∧ (77/850 : Rat) < 906/10000 := by native_decide
+
+/-- **O acréscimo da LC 224/239 começa em R$ 5 milhões, sem degrau**: só a receita acima disso tem
+a presunção 20% maior. Para um serviço, cada R$ 100 a mais acima de R$ 5 milhões aumentam o IRPJ
++ CSLL em R$ 13,06, contra R$ 10,88 abaixo. -/
+theorem marginal_acima_de_5_milhoes :
+    presumido (32/100) (32/100) 5000100 - presumido (32/100) (32/100) 5000000 = 6528/500 ∧
+      presumido (32/100) (32/100) 4999900 - presumido (32/100) (32/100) 4999800 = 1088/100 := by
+  native_decide
+
+/-! ## A saída do Simples em R$ 4,8 milhões
+
+Acima de R$ 3,6 milhões o ICMS e o ISS já são pagos fora do Simples, então na comparação de
+R$ 4,8 milhões entram só os tributos federais: no Simples, a guia inteira (que inclui o INSS
+patronal); fora dele, IRPJ, CSLL, PIS, Cofins e INSS patronal de 20% sobre a folha. -/
+
+/-- Os federais fora do Simples, no lucro presumido, para receita `r` e folha `f`. -/
+def foraDoSimples (pi pc r f : Rat) : Rat :=
+  presumido pi pc r + 65/10000 * r + 3/100 * r + 20/100 * f
+
+/-- **Comércio (Anexo I).** Em R$ 4,8 milhões o Simples cobra R$ 534 mil. Fora dele, R$ 299.040
+mais 20% da folha. Os dois empatam com folha de R$ 1.174.800 (24,5% da receita): com folha menor
+que isso, sair do Simples **baixa** o imposto federal. -/
+theorem saida_comercio (f : Rat) :
+    Simples.imposto Simples.anexoI 4800000 = 534000 ∧
+      foraDoSimples (8/100) (12/100) 4800000 f = 299040 + 20/100 * f := by
+  constructor
+  · native_decide
+  · simp only [foraDoSimples, presumido, irpjCsll, basePresumida]
+    have a : min (4800000 : Rat) 5000000 = 4800000 := by native_decide
+    have b : max (0 : Rat) (4800000 - 5000000) = 0 := by native_decide
+    rw [a, b]
+    have c : max (0 : Rat) (8/100 * 4800000 + 8/100 * (12/10) * 0 - 240000) = 144000 := by
+      native_decide
+    rw [c]
+    grind
+
+/-- **Serviços do Anexo III (folha de 28% ou mais).** Em R$ 4,8 milhões o Simples cobra R$ 936 mil.
+Fora dele, R$ 673.440 mais 20% da folha. Empatam com folha de R$ 1.312.800 (27,35% da receita).
+Como essa empresa tem folha de pelo menos 28% (R$ 1.344.000), sair do Simples custa no mínimo
+R$ 6.240 a mais, fora RAT e terceiros. -/
+theorem saida_servicos_iii :
+    Simples.imposto Simples.anexoIII 4800000 = 936000 ∧
+      foraDoSimples (32/100) (32/100) 4800000 1344000 - 936000 = 6240 ∧
+      foraDoSimples (32/100) (32/100) 4800000 1312800 = 936000 := by
+  native_decide
+
+/-- **Serviços do Anexo V (folha abaixo de 28%).** O Simples cobra R$ 924 mil em R$ 4,8 milhões.
+Fora dele, R$ 673.440 mais 20% da folha: empatam com folha de R$ 1.252.800 (26,1% da receita).
+Com folha menor, sair do Simples baixa o imposto federal; entre 26,1% e 28%, aumenta. -/
+theorem saida_servicos_v :
+    Simples.imposto Simples.anexoV 4800000 = 924000 ∧
+      foraDoSimples (32/100) (32/100) 4800000 1252800 = 924000 ∧
+      foraDoSimples (32/100) (32/100) 4800000 480000 = 769440 := by
+  native_decide
+
+end LucroEmpresas
