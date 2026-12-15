@@ -195,7 +195,7 @@ def achar_lei(m: dict, desde: str) -> dict | None:
     melhores = []
     for ano in range(ano0, date.today().year + 1):
         ini = desde.replace("-", "") if ano == ano0 else f"{ano}0101"
-        tipo = "LCP" if m.get("tipo") == "lcp" else "LEI"
+        tipo = {"lcp": "LCP", "emc": "EMC"}.get(m.get("tipo"), "LEI")
         r = baixar(f"{SENADO}/legislacao/lista?tipo={tipo}&ano={ano}&dataInicio={ini}") or {}
         docs = (((r.get("ListaDocumento") or {}).get("documentos") or {}).get("documento")) or []
         for d in docs:
@@ -233,6 +233,8 @@ def url_planalto(m: dict, lei: dict) -> str:
     ano = int(lei["assinatura"].split("/")[2])
     if m.get("tipo") == "lcp":
         return f"https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp{lei['numero']}.htm"
+    if m.get("tipo") == "emc":   # emenda à Constituição: promulgada pelo Congresso, sem sanção
+        return f"https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc{lei['numero']}.htm"
     q = 2023 + 4 * ((ano - 2023) // 4)
     return f"https://www.planalto.gov.br/ccivil_03/_ato{q}-{q + 3}/{ano}/lei/l{lei['numero']}.htm"
 

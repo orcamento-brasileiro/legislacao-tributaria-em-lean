@@ -11,10 +11,19 @@ O aviso do radar está em `.aviso.md` (o número do projeto, o resumo, o que aco
 
 ## Passos
 
-1. **Ache o texto oficial mais recente do projeto.** Só nestes sites: camara.leg.br, dadosabertos.camara.leg.br, senado.leg.br, legis.senado.leg.br, planalto.gov.br. Nunca use notícia. Na Câmara: `curl -s -H "Accept: application/json" https://dadosabertos.camara.leg.br/api/v2/proposicoes/<id>/tramitacoes` traz os documentos (o campo `url`); prefira, nesta ordem: autógrafo, redação final, texto aprovado, substitutivo aprovado, texto original. Baixe o PDF com `curl -sL -o texto.pdf "<url>"` e tire o texto com `pdftotext -layout texto.pdf -`.
+1. **Ache o texto oficial mais recente do projeto.** Só nestes sites: camara.leg.br, dadosabertos.camara.leg.br, senado.leg.br, legis.senado.leg.br, planalto.gov.br. Nunca use notícia. Na Câmara: `curl -s -H "Accept: application/json" https://dadosabertos.camara.leg.br/api/v2/proposicoes/<id>/tramitacoes` traz os documentos (o campo `url`); prefira, nesta ordem: autógrafo, redação final, texto aprovado, substitutivo aprovado, texto original. Guarde tudo o que baixar na pasta `.baixa/` (crie com `mkdir -p .baixa`), por exemplo `curl -sL -o .baixa/texto.pdf "<url>"`, e tire o texto com `pdftotext -layout .baixa/texto.pdf -`. Não deixe arquivo baixado em outro lugar.
 2. **Crie `propostas/<slug>/`** (slug como `plp-80-2026`):
    - `autografo.txt`: o texto oficial que você leu, do jeito que o `pdftotext` deu, sem as linhas repetidas de página (número do documento, link de autenticidade, "Assinado por", "Data do Documento");
-   - `proposta.json`, com os campos do exemplo: `nome` ("PLP 80/2026"), `tipo` ("lei" ou "lcp"), `camara` (id numérico da Câmara, se tiver), `senado` ({"sigla", "numero", "ano"}), `ementa`, `desde` (data de hoje, AAAA-MM-DD), `textoEnviado`, `fonteTexto` (a URL do PDF), `modulo`, `juntarSozinho: true`.
+   - `proposta.json`, igual ao do exemplo `propostas/pl-6155-2026/proposta.json`:
+     - `nome`: "PLP 80/2026";
+     - `tipo`: "lei" (lei ordinária), "lcp" (lei complementar, PLP) ou "emc" (emenda à Constituição, PEC);
+     - `camara`: o id numérico da Câmara (número, sem aspas), se tiver;
+     - `senado`: {"sigla": "PLP", "numero": 80, "ano": 2026}, com número e ano sem aspas;
+     - `ementa`; `desde`: a data de hoje (AAAA-MM-DD);
+     - `textoEnviado`: o caminho do texto a partir da raiz, "propostas/<slug>/autografo.txt";
+     - `fonteTexto`: a URL do PDF oficial;
+     - `modulo`: o caminho do Lean a partir da raiz, "Legislacao/<Modulo>.lean";
+     - `juntarSozinho`: true.
 3. **Escreva `Legislacao/<Modulo>.lean`** (nome como `Plp80_2026`), imitando `Pl6155.lean`:
    - cabeçalho dizendo "**Projeto de lei, ainda não é lei**", qual texto foi lido (com a data) e o que vale hoje antes do projeto;
    - `def situacao : String := "..." -- @situacao` e `def publicacao : Option Data := none -- @publicacao`;

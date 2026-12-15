@@ -92,10 +92,16 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
     # Só estes arquivos podem mudar.
     local fora
     fora=$(cd "$w" && git status --porcelain -uall | awk '{print $2}' \
-      | grep -vE '^\.(aviso|resumo-pr|nao-da|corpo-pr)\.md$' \
+      | grep -vE '^\.(aviso|resumo-pr|nao-da|corpo-pr)\.md$|^\.baixa/' \
       | grep -vE '^(Legislacao\.lean|Legislacao/[A-Za-z0-9_]+\.lean|propostas/[a-z0-9-]+/(autografo\.txt|proposta\.json)|propostas/[a-z0-9-]+/)$')
     if [ -n "$fora" ]; then motivo="O Claude mexeu em arquivos que não devia: $fora"; fi
     if [ -z "$motivo" ] && grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then motivo="Ficou um sorry, admit ou axiom no Lean."; fi
+    local m_erros
+    if [ -z "$motivo" ] && ! m_erros=$(python3 -I "$AQUI/conferir_manifesto.py" "$w"); then
+      motivo="O proposta.json veio errado:
+
+$m_erros"
+    fi
     if [ -z "$motivo" ] && [ ! -s "$w/.resumo-pr.md" ]; then motivo="Faltou o texto do pull request (.resumo-pr.md)."; fi
     if [ -z "$motivo" ]; then
       if ! (cd "$w" && lake build > "$AQUI/logs/lake-$n.txt" 2>&1); then
