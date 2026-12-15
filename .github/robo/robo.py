@@ -50,6 +50,7 @@ SITUACOES = {
     "arquivado": "6a737d",
 }
 REVISAO = "precisa de revisão"
+AJUSTAR = "ajustar"  # a lei saiu diferente do projeto: o escritor ajusta o Lean ao texto publicado
 PROPOSTA = "proposta"
 MARCA = "<!-- estado do robô: {} -->"
 
@@ -109,7 +110,7 @@ def git(*args: str, cwd: Path, escreve: bool = False) -> str:
 
 def garantir_etiquetas() -> None:
     existentes = {e["name"] for e in json.loads(gh("label", "list", "--limit", "200", "--json", "name"))}
-    cores = {**SITUACOES, REVISAO: "d93f0b", PROPOSTA: "c5def5", radar.RADAR: "0052cc"}
+    cores = {**SITUACOES, REVISAO: "d93f0b", AJUSTAR: "e99695", PROPOSTA: "c5def5", radar.RADAR: "0052cc"}
     for nome, cor in cores.items():
         if nome not in existentes:
             gh("label", "create", nome, "--color", cor, escreve=True)
@@ -286,7 +287,10 @@ def comentario_votacoes(votacoes: list[dict], primeira: bool) -> str:
 
 
 def ler_manifesto(raiz: Path) -> tuple[Path, dict] | None:
-    achados = sorted(raiz.glob("propostas/*/proposta.json"))
+    """O proposta.json do projeto deste ramo: o que o ramo mudou em relação à versão principal."""
+    mudados = git("diff", "--name-only", "origin/main...HEAD", cwd=raiz).split()
+    achados = sorted({raiz / p for p in mudados if re.fullmatch(r"propostas/[^/]+/proposta\.json", p)})
+    achados = [a for a in achados if a.exists()]
     return (achados[0], json.loads(achados[0].read_text())) if achados else None
 
 
@@ -294,26 +298,44 @@ def ler_manifesto(raiz: Path) -> tuple[Path, dict] | None:
 
 
 def aplicar_lei(pasta: Path, manifesto_path: Path, m: dict, lei: dict, publicado: str) -> dict:
-    """Compara, tira os vetados, põe a data e roda o Lean. Devolve o resultado."""
+    """Compara o texto publicado com o enviado. Se nada de que o Lean depende foi vetado ou mudou,
+    põe a data e a situação nas marcas do projeto e roda o Lean. Se foi, guarda o texto publicado
+    em `publicado.txt` e devolve `ajustar`: o escritor ajusta o Lean à lei que saiu."""
+    projeto = manifesto_path.parent.name
     enviado = (pasta / m["textoEnviado"]).read_text()
     cmp = texto.comparar(enviado, publicado)
-    modulo = pasta / m["modulo"]
-    fonte = modulo.read_text()
-    deps = lean.dependencias(fonte)
-    problemas = sorted(d for d in deps if d in cmp["diferentes"])
-    res = {"comparacao": cmp, "problemas": problemas, "removidos": [], "lean": None}
+    arquivos = [pasta / p for p in m["modulos"]]
+    fontes = {a: a.read_text() for a in arquivos}
+    deps = set().union(*(lean.dependencias(f, projeto) for f in fontes.values()))
+    res = {"comparacao": cmp, "problemas": sorted(d for d in deps if d in cmp["diferentes"]),
+           "vetados_no_lean": sorted({d for f in fontes.values() for d in lean.atingidos(f, projeto, cmp["vetados"])}),
+           "ajustar": False, "lean": None}
     if cmp["artigos_publicados"] == 0:
         res["problemas"] = ["não consegui ler os artigos do texto publicado"]
         return res
-    if problemas:
+    m["lei"] = {**lei, "vetados": cmp["vetados"]}
+    if m.get("ajustado"):  # o escritor já ajustou o Lean ao texto publicado (e o servidor conferiu)
+        res["problemas"], res["vetados_no_lean"] = [], []
+    if res["problemas"] or res["vetados_no_lean"]:
+        res["ajustar"] = True
+        (manifesto_path.parent / "publicado.txt").write_text(publicado)
+        manifesto_path.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
         return res
-    novo, removidos = lean.tirar_vetados(fonte, cmp["vetados"])
     a, me, d = lei["publicacao"]
-    novo = lean.por_publicacao(novo, a, me, d)
-    novo = lean.por_situacao(novo, f"{lei['nome']}, publicada em {d:02d}/{me:02d}/{a}")
-    res["removidos"] = [{"dispositivos": b.dispositivos, "lean": lean.trecho(fonte, b)} for b in removidos]
-    modulo.write_text(novo)
-    m["lei"] = {**lei, "vetados": cmp["vetados"], "blocosRemovidos": res["removidos"]}
+    marcas = {"publicacao": 0, "situacao": 0}
+    for arq, fonte in fontes.items():
+        novo = fonte
+        if lean.tem(novo, "publicacao", projeto):
+            novo = lean.por_publicacao(novo, projeto, a, me, d)
+            marcas["publicacao"] += 1
+        if lean.tem(novo, "situacao", projeto):
+            novo = lean.por_situacao(novo, projeto, f"{lei['nome']}, publicada em {d:02d}/{me:02d}/{a}")
+            marcas["situacao"] += 1
+        if novo != fonte:
+            arq.write_text(novo)
+    if marcas != {"publicacao": 1, "situacao": 1}:
+        res["problemas"] = [f"as marcas @publicacao e @situacao de {projeto} devem aparecer uma vez cada ({marcas})"]
+        return res
     manifesto_path.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
     r = subprocess.run(["lake", "build"], cwd=pasta, capture_output=True, text=True)
     res["lean"] = {"ok": r.returncode == 0, "saida": (r.stdout + r.stderr)[-3000:]}
@@ -328,14 +350,15 @@ def relatorio(m: dict, lei: dict, res: dict) -> str:
         linhas += [f"**Vetados ({len(cmp['vetados'])}):** " + ", ".join(cmp["vetados"]), ""]
     else:
         linhas += ["**Sem vetos.**", ""]
-    if res["removidos"]:
-        linhas += ["**Blocos do Lean tirados por causa dos vetos:**", ""]
-        for b in res["removidos"]:
-            linhas += [f"- depende de {', '.join(b['dispositivos'])}"]
-        linhas.append("")
-    if res["problemas"]:
-        linhas += ["**Parei: mudou algo de que o Lean depende.** Precisa de alguém ler o texto publicado.",
-                   "", "Dispositivos diferentes do texto que foi à sanção: " + ", ".join(res["problemas"]), ""]
+    if res["ajustar"]:
+        linhas += ["**Não juntei: a lei saiu diferente em pontos de que o Lean depende.** Pedi ao escritor "
+                   "para ajustar o Lean ao texto publicado (guardado em `publicado.txt`).", ""]
+        if res["vetados_no_lean"]:
+            linhas += ["Vetados e usados pelo Lean: " + ", ".join(res["vetados_no_lean"]), ""]
+        if res["problemas"]:
+            linhas += ["Diferentes do texto que foi à sanção e usados pelo Lean: " + ", ".join(res["problemas"]), ""]
+    elif res["problemas"]:
+        linhas += ["**Parei.** " + "; ".join(res["problemas"]), ""]
     outros = [d for d in cmp["diferentes"] if d not in res["problemas"]]
     if outros:
         linhas += [f"Outros dispositivos com texto diferente, que o Lean não usa ({len(outros)}): "
@@ -344,7 +367,7 @@ def relatorio(m: dict, lei: dict, res: dict) -> str:
         if res["lean"]["ok"]:
             linhas += ["O Lean passou com o texto da lei."]
         else:
-            linhas += ["**O Lean não passou depois de tirar os vetados.** Não juntei.", "",
+            linhas += ["**O Lean não passou com a data da lei.** Não juntei.", "",
                        "```", res["lean"]["saida"][-1500:], "```"]
     return "\n".join(linhas)
 
@@ -367,6 +390,9 @@ def cuidar(pr: dict) -> None:
                 print("  sem propostas/*/proposta.json; nada a fazer")
                 return
             mpath, m = achado
+            if "modulos" not in m:
+                print("  proposta no formato antigo (arquivo próprio); pulo")
+                return
             info = consultar(m)
             lei = None
             if estado.get("situacao") in ("esperando o presidente", "virou lei") or \
@@ -386,7 +412,7 @@ def cuidar(pr: dict) -> None:
             estado["votacoes"] = sorted(vistos | {v["id"] for v in novas})
             estado["situacao"] = nova
 
-            if lei and estado.get("lei") != lei["numero"]:
+            if lei and estado.get("lei") != lei["numero"] and AJUSTAR not in etiquetas:
                 achado_texto = texto_publicado(m, lei)
                 if not achado_texto:
                     print("  o texto ainda não foi publicado; tento de novo na próxima rodada")
@@ -394,15 +420,21 @@ def cuidar(pr: dict) -> None:
                     publicado, lei["fonte"] = achado_texto
                     res = aplicar_lei(pasta, mpath, m, lei, publicado)
                     comentar(numero, relatorio(m, lei, res))
-                    estado["lei"] = lei["numero"]
-                    if res["problemas"] or not (res["lean"] or {}).get("ok"):
-                        gh("pr", "edit", str(numero), "--add-label", REVISAO, escreve=True)
-                    else:
+                    ok = not res["problemas"] and (res["lean"] or {}).get("ok")
+                    if res["ajustar"] or ok:
                         git("add", "-A", cwd=pasta, escreve=True)
                         git("-c", "user.name=robo-propostas", "-c",
-                            "user.email=robo-propostas@users.noreply.github.com",
-                            "commit", "-m", f"{m['nome']} virou a {lei['nome']}", cwd=pasta, escreve=True)
+                            "user.email=robo-propostas@users.noreply.github.com", "commit", "-m",
+                            f"{m['nome']} virou a {lei['nome']}" + (" (texto publicado, falta ajustar)" if res["ajustar"] else ""),
+                            cwd=pasta, escreve=True)
                         git("push", "origin", f"HEAD:{ramo}", cwd=pasta, escreve=True)
+                    if res["ajustar"]:
+                        gh("pr", "edit", str(numero), "--add-label", AJUSTAR, "--add-label", REVISAO, escreve=True)
+                    elif not ok:
+                        estado["lei"] = lei["numero"]
+                        gh("pr", "edit", str(numero), "--add-label", REVISAO, escreve=True)
+                    else:
+                        estado["lei"] = lei["numero"]
                         if m.get("juntarSozinho"):
                             gh("pr", "ready", str(numero), escreve=True)
                             gh("pr", "merge", str(numero), "--squash", "--delete-branch", escreve=True)
@@ -432,11 +464,9 @@ def vigiar_vetos() -> None:
         abertos = gh("issue", "list", "--state", "all", "--search", titulo, "--json", "title")
         if titulo in abertos:
             continue
-        blocos = [b for b in lei.get("blocosRemovidos", []) if any(texto.atingido(d, voltaram) for d in b["dispositivos"])]
         corpo = [f"O Congresso derrubou o veto de {', '.join(voltaram)} da {lei['nome']}.",
-                 f"Texto: {url_planalto(m, lei)}", "", "Blocos do Lean que tinham saído e podem voltar:", ""]
-        for b in blocos:
-            corpo += ["```lean", b["lean"], "```", ""]
+                 f"Texto: {url_planalto(m, lei)}", "",
+                 "O Lean foi ajustado à lei com os vetos. Vale ver se a parte que volta muda alguma conta."]
         print(f"  aviso: {titulo}")
         gh("issue", "create", "--title", titulo, "--body-file", "-", entrada="\n".join(corpo), escreve=True)
 

@@ -43,4 +43,31 @@ theorem depois_da_publicacao (d : Data) (h : 1 ≤ d.mes ∧ d.mes ≤ 12) :
   simp only [decide_eq_true_eq]
   omega
 
+/-! ## Regra velha e regra nova
+
+Quando uma lei muda outra, as duas regras continuam valendo, cada uma no seu tempo: a velha até a
+lei nova começar, a nova dali em diante. Um projeto de lei ainda não tem data (`none`), então nele
+vale a regra velha. Quando o projeto vira lei, o robô preenche a data e a regra nova passa a valer
+desse dia em diante, sem apagar a velha (que ainda serve para as contas de antes). -/
+
+/-- No dia `d`, vale `nova` se a lei nova já começou (`inicio`), e `antiga` se não. -/
+def desde {α : Type} (inicio : Option Data) (d : Data) (nova antiga : α) : α :=
+  match inicio with
+  | none => antiga
+  | some i => if ateh i d then nova else antiga
+
+/-- Enquanto a lei nova não sai, vale a regra velha. -/
+theorem desde_sem_data {α : Type} (d : Data) (nova antiga : α) : desde none d nova antiga = antiga :=
+  rfl
+
+/-- Do dia de início em diante, vale a regra nova. -/
+theorem desde_depois {α : Type} (i d : Data) (nova antiga : α) (h : ateh i d = true) :
+    desde (some i) d nova antiga = nova := by
+  simp [desde, h]
+
+/-- Antes do dia de início, vale a regra velha. -/
+theorem desde_antes {α : Type} (i d : Data) (nova antiga : α) (h : ateh i d = false) :
+    desde (some i) d nova antiga = antiga := by
+  simp [desde, h]
+
 end Vigencia
