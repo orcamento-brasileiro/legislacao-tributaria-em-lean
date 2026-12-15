@@ -1,7 +1,7 @@
 /-!
 # Quem fica com cada imposto: a repartição da Constituição (arts. 157 a 159 e 212-A)
 
-Valores em qualquer unidade (no `Confere2025`, R$ bilhões). Texto: Constituição compilada do
+Valores em qualquer unidade. Texto: Constituição compilada do
 Planalto, na cópia de github.com/ctresb/leis (obtida em 20/10/2026), redação atual.
 
 Fica de fora, por enquanto: a CIDE (159, III), o imposto seletivo e o IBS da reforma

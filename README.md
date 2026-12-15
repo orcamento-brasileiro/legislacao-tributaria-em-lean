@@ -13,7 +13,7 @@ para alguns exemplos. Alguns exemplos:
   milhões";
 - "a herança no RJ cobra a alíquota sobre tudo, então herdar mais pode deixar menos".
 
-São **860 teoremas**, sem `sorry` nem axioma novo.
+São **1.378 teoremas**, sem `sorry` nem axioma novo.
 
 Faz parte do [Orçamento Brasileiro](https://orcamentobrasileiro.com.br), que mostra de onde vem e
 para onde vai o dinheiro público. Os estudos feitos com estas regras (onde estão os degraus, quanto
@@ -66,9 +66,7 @@ imposto cada família paga) ficam no
 | [Icms](Orcamento/Icms.lean) | ICMS entre estados, DIFAL, guerra fiscal e substituição tributária |
 | [Patrimonio](Orcamento/Patrimonio.lean) | ITR, ITCMD e IPVA pela Constituição |
 | [Municipais](Orcamento/Municipais.lean) | ISS, IPTU, ITBI, taxas e iluminação |
-| [Estados](Orcamento/Estados) | ICMS, IPVA, herança e doação, previdência, gasto e dívida de SP, MG, RJ, BA, RS, PR, PE, CE, SC e GO, com as [notas](estados) de cada um |
-
-Os outros 17 estados estão sendo escritos.
+| [Estados](Orcamento/Estados) | ICMS, IPVA, herança e doação, previdência, gasto e dívida dos 26 estados e do Distrito Federal, com as [notas](estados) de cada um |
 
 ## Como ler
 
