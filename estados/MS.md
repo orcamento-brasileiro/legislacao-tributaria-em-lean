@@ -1,7 +1,7 @@
 # Mato Grosso do Sul: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/MS.lean](../Orcamento/Estados/MS.lean). 23 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/MS.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/MS.lean](../Legislacao/Estados/MS.lean). 23 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/MS.lean` em 15/12/2026. Um teorema falso
 numa cópia (doação de R$ 150 mil paga R$ 3.000) foi recusado.
 
 Os textos foram lidos em 15/12/2026 na base de legislação do Governo do Estado. Ela marca o

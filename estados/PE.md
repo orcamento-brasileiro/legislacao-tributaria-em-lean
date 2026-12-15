@@ -1,7 +1,7 @@
 # Pernambuco: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/PE.lean](../Orcamento/Estados/PE.lean). 24 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/PE.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/PE.lean](../Legislacao/Estados/PE.lean). 24 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/PE.lean` em 15/12/2026. Um teorema falso
 numa cópia (ITCMD de R$ 800 mil = 0) foi recusado.
 
 Os textos foram lidos em 15/12/2026, com o riscado tirado. No site da Sefaz-PE, o texto revogado
@@ -107,7 +107,7 @@ R$ 750 de uma locadora.
 
 ## Para o README
 
-### 3X. Pernambuco ([Orcamento/Estados/PE.lean](Orcamento/Estados/PE.lean), [notas](estados/PE.md))
+### 3X. Pernambuco ([Legislacao/Estados/PE.lean](Legislacao/Estados/PE.lean), [notas](estados/PE.md))
 
 Lidos em 15/12/2026, no site da Sefaz-PE: Lei 15.730/2016 (ICMS), Lei 12.523/2003 (FECEP), Lei
 10.849/1992 (IPVA), Lei 13.974/2009 com a LC 563/2025 (ITCMD). Também a LC 423/2019 (previdência,

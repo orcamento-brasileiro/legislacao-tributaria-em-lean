@@ -1,7 +1,7 @@
 # Rio Grande do Norte: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/RN.lean](../Orcamento/Estados/RN.lean). 29 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/RN.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/RN.lean](../Legislacao/Estados/RN.lean). 29 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/RN.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 1 milhão paga R$ 30.000) foi recusado.
 
 Todos os textos vêm do site da Assembleia Legislativa, em PDF. O site da Secretaria da Fazenda

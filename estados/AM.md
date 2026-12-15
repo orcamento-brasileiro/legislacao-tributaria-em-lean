@@ -1,7 +1,7 @@
 # Amazonas: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/AM.lean](../Orcamento/Estados/AM.lean). 27 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/AM.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/AM.lean](../Legislacao/Estados/AM.lean). 27 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/AM.lean` em 15/12/2026. Um teorema falso
 numa cópia (o Amazonas receber R$ 300 no exemplo da Zona Franca, em vez de R$ 230) foi recusado.
 
 As leis tributárias foram lidas em 15/12/2026 no SILT, o sistema de legislação da Sefaz-AM. A

@@ -1,12 +1,12 @@
 # Bahia: notas da formalização
 
-Módulo: [`Orcamento/Estados/BA.lean`](../Orcamento/Estados/BA.lean) (24 teoremas, sem `sorry` nem
-`axiom`). Conferido com `lake env lean Orcamento/Estados/BA.lean` em 15/12/2026. Teste de sanidade:
+Módulo: [`Legislacao/Estados/BA.lean`](../Legislacao/Estados/BA.lean) (24 teoremas, sem `sorry` nem
+`axiom`). Conferido com `lake env lean Legislacao/Estados/BA.lean` em 15/12/2026. Teste de sanidade:
 uma cópia com três teoremas falsos (o imposto de um quinhão de R$ 300 mil seria R$ 17.999; herdar
 até R$ 310 mil deixaria menos; o servidor baiano pagaria menos que o da União já a partir de
 R$ 25 mil) foi recusada.
 
-Para juntar ao protótipo: `import Orcamento.Estados.BA` no `Orcamento.lean` e a seção do fim
+Para juntar ao protótipo: `import Legislacao.Estados.BA` no `Legislacao.lean` e a seção do fim
 deste arquivo no README.
 
 ## Textos lidos (15/12/2026)
@@ -103,7 +103,7 @@ consolidada líquida 35,7% (limite 200%); saúde 15,93% (mínimo 12%); educaçã
 
 ## Seção pronta para o README
 
-### 3Y. Bahia ([Orcamento/Estados/BA.lean](Orcamento/Estados/BA.lean); detalhes em [estados/BA.md](estados/BA.md))
+### 3Y. Bahia ([Legislacao/Estados/BA.lean](Legislacao/Estados/BA.lean); detalhes em [estados/BA.md](estados/BA.md))
 
 Lidos em 15/12/2026: Lei 7.014/1996 (ICMS, texto com notas da Sefaz-BA), e no Legisla Bahia as Leis
 6.348/1991 (IPVA), 4.826/1989 (ITD, redação de 2024) e 11.357/2009 (previdência); no Planalto, LRF,

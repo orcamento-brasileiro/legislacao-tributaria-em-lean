@@ -1,7 +1,7 @@
 # Acre: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/AC.lean](../Orcamento/Estados/AC.lean). 35 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/AC.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/AC.lean](../Legislacao/Estados/AC.lean). 35 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/AC.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 1 milhão = R$ 37.000) foi recusado.
 
 Os textos foram lidos em 15/12/2026 no Portal da Legislação do Acre, mantido pela Casa Civil

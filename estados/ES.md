@@ -1,7 +1,7 @@
 # Espírito Santo: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/ES.lean](../Orcamento/Estados/ES.lean). 29 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/ES.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/ES.lean](../Legislacao/Estados/ES.lean). 29 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/ES.lean` em 15/12/2026. Um teorema falso
 numa cópia (carro de R$ 20 mil e 15 anos paga R$ 401) foi recusado.
 
 Os textos foram lidos em 15/12/2026 no texto compilado da Assembleia Legislativa (ALES), que marca

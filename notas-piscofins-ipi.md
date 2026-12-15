@@ -1,13 +1,13 @@
-# PIS/Cofins e IPI ([Orcamento/PisCofins.lean](Orcamento/PisCofins.lean), [Orcamento/Ipi.lean](Orcamento/Ipi.lean))
+# PIS/Cofins e IPI ([Legislacao/PisCofins.lean](Legislacao/PisCofins.lean), [Legislacao/Ipi.lean](Legislacao/Ipi.lean))
 
 Três tributos federais sobre o que as empresas vendem. O PIS e a Cofins pegam a receita de quase
 toda empresa. O IPI pega o produto que sai da indústria. Os três estão no fim: o PIS e a Cofins
 acabam em 2027, trocados pela CBS, e o IPI vai a zero em 2027, menos numa parte dos produtos da
 Zona Franca de Manaus.
 
-Para compilar só estes módulos: `lake env lean Orcamento/PisCofins.lean` e
-`lake env lean Orcamento/Ipi.lean`. Os dois não importam nada e ainda não estão no
-`Orcamento.lean`.
+Para compilar só estes módulos: `lake env lean Legislacao/PisCofins.lean` e
+`lake env lean Legislacao/Ipi.lean`. Os dois não importam nada e ainda não estão no
+`Legislacao.lean`.
 
 ## Textos lidos (todos no Planalto, em 15/12/2026)
 

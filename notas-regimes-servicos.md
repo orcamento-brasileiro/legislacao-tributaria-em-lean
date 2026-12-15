@@ -1,10 +1,10 @@
-# Regimes específicos: cooperativas, bares, hotéis, turismo, transporte, SAF e missões ([Orcamento/RegimesServicos.lean](Orcamento/RegimesServicos.lean))
+# Regimes específicos: cooperativas, bares, hotéis, turismo, transporte, SAF e missões ([Legislacao/RegimesServicos.lean](Legislacao/RegimesServicos.lean))
 
 Algumas atividades não pagam o IBS e a CBS pela regra geral: têm "regime específico". Este módulo
 cobre os Capítulos VI a X do Título V da LC 214/2025.
 
-Para compilar só este módulo: `lake env lean Orcamento/RegimesServicos.lean`. Ele ainda não está
-no `Orcamento.lean`. 37 teoremas, sem `sorry`. Teste de controle: dois teoremas falsos numa cópia
+Para compilar só este módulo: `lake env lean Legislacao/RegimesServicos.lean`. Ele ainda não está
+no `Legislacao.lean`. 37 teoremas, sem `sorry`. Teste de controle: dois teoremas falsos numa cópia
 (TEF de 2032 menor que o de 2033; agência pagando só sobre a margem com o hotel somado) foram
 recusados pelo Lean.
 

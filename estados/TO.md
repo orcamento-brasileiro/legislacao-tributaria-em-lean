@@ -1,7 +1,7 @@
 # Tocantins: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/TO.lean](../Orcamento/Estados/TO.lean). 30 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/TO.lean` em 15/12/2026. Numa cópia, dois
+Módulo: [Legislacao/Estados/TO.lean](../Legislacao/Estados/TO.lean). 30 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/TO.lean` em 15/12/2026. Numa cópia, dois
 teoremas falsos foram recusados: a herança de R$ 100 mil pagando R$ 4.000 (`native_decide`) e "a lei
 cobra mais que as faixas" a partir de R$ 20 mil, em vez de R$ 25 mil (`grind`).
 

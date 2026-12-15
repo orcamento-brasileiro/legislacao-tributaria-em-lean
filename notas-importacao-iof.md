@@ -1,11 +1,11 @@
-# Imposto de importação e IOF ([Orcamento/Importacao.lean](Orcamento/Importacao.lean) e [Orcamento/Iof.lean](Orcamento/Iof.lean))
+# Imposto de importação e IOF ([Legislacao/Importacao.lean](Legislacao/Importacao.lean) e [Legislacao/Iof.lean](Legislacao/Iof.lean))
 
 Dois impostos federais que o governo pode mudar sozinho, por decreto ou portaria, e que valem no
 mesmo dia: o imposto de importação (II), cobrado sobre o que entra no país, e o IOF, cobrado sobre
 empréstimo, câmbio e seguro.
 
-Para compilar só estes módulos: `lake env lean Orcamento/Importacao.lean` e
-`lake env lean Orcamento/Iof.lean`. Eles ainda não estão no `Orcamento.lean`. Os dois passam
+Para compilar só estes módulos: `lake env lean Legislacao/Importacao.lean` e
+`lake env lean Legislacao/Iof.lean`. Eles ainda não estão no `Legislacao.lean`. Os dois passam
 sem `sorry` (37 teoremas).
 
 ## Textos lidos (em 15/12/2026)

@@ -1,8 +1,8 @@
 # Ceará: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/CE.lean](../Orcamento/Estados/CE.lean). Ele importa `Estados.PE` para
+Módulo: [Legislacao/Estados/CE.lean](../Legislacao/Estados/CE.lean). Ele importa `Estados.PE` para
 comparar os dois estados. 32 teoremas, sem `sorry` nem `axiom`. Conferido com
-`lake env lean Orcamento/Estados/CE.lean` em 15/12/2026. Dois teoremas falsos numa cópia foram
+`lake env lean Legislacao/Estados/CE.lean` em 15/12/2026. Dois teoremas falsos numa cópia foram
 recusados: "número e extenso do ITCD dão o mesmo" e "aposentado nunca paga".
 
 O site da Sefaz-CE tem o certificado quebrado e não abriu. Lemos então:
@@ -162,7 +162,7 @@ o site da Sefaz não abriu. Conferimos o número em um ato do TJCE.
 
 ## Para o README
 
-### 3Y. Ceará ([Orcamento/Estados/CE.lean](Orcamento/Estados/CE.lean), [notas](estados/CE.md))
+### 3Y. Ceará ([Legislacao/Estados/CE.lean](Legislacao/Estados/CE.lean), [notas](estados/CE.md))
 
 Lidos em 15/12/2026, no BELT, na coletânea oficial da Assembleia e no Diário Oficial: Lei
 12.670/1996 com a Lei 18.305/2023 (ICMS), Lei 12.612/1996 com a Lei 14.023/2007 (cota do ICMS das

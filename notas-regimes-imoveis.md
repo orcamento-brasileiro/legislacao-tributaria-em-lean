@@ -1,10 +1,10 @@
-# Reforma tributária: imóveis ([Orcamento/RegimesImoveis.lean](Orcamento/RegimesImoveis.lean))
+# Reforma tributária: imóveis ([Legislacao/RegimesImoveis.lean](Legislacao/RegimesImoveis.lean))
 
 Como o IBS e a CBS vão cobrar a venda, o aluguel e a construção de imóveis. Regras da Lei
 Complementar 214/2025 com as mudanças da LC 227/2026.
 
-Para compilar só este módulo: `lake env lean Orcamento/RegimesImoveis.lean`. Ele ainda não está no
-`Orcamento.lean`. 37 teoremas, sem `sorry` nem `axiom`.
+Para compilar só este módulo: `lake env lean Legislacao/RegimesImoveis.lean`. Ele ainda não está no
+`Legislacao.lean`. 37 teoremas, sem `sorry` nem `axiom`.
 
 ## Textos lidos (15/12/2026)
 

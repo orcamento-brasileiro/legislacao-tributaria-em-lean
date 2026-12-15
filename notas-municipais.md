@@ -1,10 +1,10 @@
-# Os impostos das prefeituras ([Orcamento/Municipais.lean](Orcamento/Municipais.lean))
+# Os impostos das prefeituras ([Legislacao/Municipais.lean](Legislacao/Municipais.lean))
 
 ISS (serviços), IPTU (imóvel), ITBI (compra de imóvel), taxas e a contribuição da iluminação
 (COSIP). O ISS acaba em 2033 e vira IBS. O IPTU, o ITBI, as taxas e a COSIP continuam.
 
-Para compilar só este módulo: `lake env lean Orcamento/Municipais.lean`. Ele ainda não está no
-`Orcamento.lean`.
+Para compilar só este módulo: `lake env lean Legislacao/Municipais.lean`. Ele ainda não está no
+`Legislacao.lean`.
 
 ## Textos lidos (15/12/2026)
 

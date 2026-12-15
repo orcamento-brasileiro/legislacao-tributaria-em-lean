@@ -1,7 +1,7 @@
 # Pará: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/PA.lean](../Orcamento/Estados/PA.lean). 35 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/PA.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/PA.lean](../Legislacao/Estados/PA.lean). 35 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/PA.lean` em 15/12/2026. Um teorema falso
 numa cópia (doação de R$ 600 mil = R$ 12.000) foi recusado.
 
 Os textos foram lidos em 15/12/2026. O site de leis da Secretaria da Fazenda (Sefa,

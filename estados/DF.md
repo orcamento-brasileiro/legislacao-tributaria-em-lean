@@ -1,7 +1,7 @@
 # Distrito Federal: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/DF.lean](../Orcamento/Estados/DF.lean). 34 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/DF.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/DF.lean](../Legislacao/Estados/DF.lean). 34 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/DF.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 121.404,40 paga R$ 1) foi recusado.
 
 O DF é estado e município ao mesmo tempo: cobra ICMS, IPVA e ITCD, e também IPTU, ISS e ITBI.

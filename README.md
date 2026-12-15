@@ -26,47 +26,47 @@ imposto cada família paga) ficam no
 
 | Módulo | O que tem |
 |---|---|
-| [Reparticao](Orcamento/Reparticao.lean) | quem fica com cada imposto (arts. 157 a 159 e 212-A): FPM, FPE, Fundeb |
-| [Minimos](Orcamento/Minimos.lean) | os mínimos de saúde e educação e o limite de pessoal das prefeituras |
-| [Pessoal](Orcamento/Pessoal.lean) | o limite de pessoal da LRF e as leituras possíveis da lei |
-| [Repasses](Orcamento/Repasses.lean) | quem pode receber transferências mesmo estando irregular |
-| [Camara](Orcamento/Camara.lean) | Câmaras de Vereadores: quantos, quanto ganham e quanto gastam |
-| [CidadesReforma](Orcamento/CidadesReforma.lean) | a cota das cidades no ICMS e no IBS durante a transição |
-| [Royalties](Orcamento/Royalties.lean) | royalties do petróleo e da mineração |
-| [Loterias](Orcamento/Loterias.lean) | para onde vai cada real apostado |
+| [Reparticao](Legislacao/Reparticao.lean) | quem fica com cada imposto (arts. 157 a 159 e 212-A): FPM, FPE, Fundeb |
+| [Minimos](Legislacao/Minimos.lean) | os mínimos de saúde e educação e o limite de pessoal das prefeituras |
+| [Pessoal](Legislacao/Pessoal.lean) | o limite de pessoal da LRF e as leituras possíveis da lei |
+| [Repasses](Legislacao/Repasses.lean) | quem pode receber transferências mesmo estando irregular |
+| [Camara](Legislacao/Camara.lean) | Câmaras de Vereadores: quantos, quanto ganham e quanto gastam |
+| [CidadesReforma](Legislacao/CidadesReforma.lean) | a cota das cidades no ICMS e no IBS durante a transição |
+| [Royalties](Legislacao/Royalties.lean) | royalties do petróleo e da mineração |
+| [Loterias](Legislacao/Loterias.lean) | para onde vai cada real apostado |
 
 **Impostos federais**
 
 | Módulo | O que tem |
 |---|---|
-| [ImpostoRenda](Orcamento/ImpostoRenda.lean), [DeclaracaoAnual](Orcamento/DeclaracaoAnual.lean) | IR das pessoas em 2026, mês a mês e na declaração |
-| [Dividendos](Orcamento/Dividendos.lean) | dividendos e o imposto mínimo (Lei 15.270/2025) |
-| [Investimentos](Orcamento/Investimentos.lean) | aplicações, ações e venda de bens |
-| [LucroEmpresas](Orcamento/LucroEmpresas.lean) | IRPJ e CSLL: lucro presumido e real |
-| [Simples](Orcamento/Simples.lean) | o Simples Nacional e o fator r |
-| [Inss](Orcamento/Inss.lean), [SistemaS](Orcamento/SistemaS.lean) | INSS sobre o trabalho, Sistema S e salário-educação |
-| [PisCofins](Orcamento/PisCofins.lean), [Ipi](Orcamento/Ipi.lean) | PIS, Cofins e IPI |
-| [Importacao](Orcamento/Importacao.lean), [Iof](Orcamento/Iof.lean) | imposto de importação e IOF |
-| [Cide](Orcamento/Cide.lean), [TaxasFederais](Orcamento/TaxasFederais.lean), [Fiscalizacao](Orcamento/Fiscalizacao.lean) | Cide, tributos pequenos e taxas de fiscalização |
-| [Rpps](Orcamento/Rpps.lean) | previdência dos servidores da União |
+| [ImpostoRenda](Legislacao/ImpostoRenda.lean), [DeclaracaoAnual](Legislacao/DeclaracaoAnual.lean) | IR das pessoas em 2026, mês a mês e na declaração |
+| [Dividendos](Legislacao/Dividendos.lean) | dividendos e o imposto mínimo (Lei 15.270/2025) |
+| [Investimentos](Legislacao/Investimentos.lean) | aplicações, ações e venda de bens |
+| [LucroEmpresas](Legislacao/LucroEmpresas.lean) | IRPJ e CSLL: lucro presumido e real |
+| [Simples](Legislacao/Simples.lean) | o Simples Nacional e o fator r |
+| [Inss](Legislacao/Inss.lean), [SistemaS](Legislacao/SistemaS.lean) | INSS sobre o trabalho, Sistema S e salário-educação |
+| [PisCofins](Legislacao/PisCofins.lean), [Ipi](Legislacao/Ipi.lean) | PIS, Cofins e IPI |
+| [Importacao](Legislacao/Importacao.lean), [Iof](Legislacao/Iof.lean) | imposto de importação e IOF |
+| [Cide](Legislacao/Cide.lean), [TaxasFederais](Legislacao/TaxasFederais.lean), [Fiscalizacao](Legislacao/Fiscalizacao.lean) | Cide, tributos pequenos e taxas de fiscalização |
+| [Rpps](Legislacao/Rpps.lean) | previdência dos servidores da União |
 
 **Reforma tributária (EC 132/2023 e LC 214/2025)**
 
 | Módulo | O que tem |
 |---|---|
-| [Reforma](Orcamento/Reforma.lean) | IBS e CBS: crédito, cobrança "por fora", transição e cashback |
-| [AnexosLc214](Orcamento/AnexosLc214.lean) | o que paga zero, 40% ou 70% da alíquota |
-| [Seletivo](Orcamento/Seletivo.lean) | o Imposto Seletivo |
-| [RegimesCombustiveisSaude](Orcamento/RegimesCombustiveisSaude.lean), [RegimesFinanceiros](Orcamento/RegimesFinanceiros.lean), [RegimesImoveis](Orcamento/RegimesImoveis.lean), [RegimesServicos](Orcamento/RegimesServicos.lean) | os regimes específicos |
+| [Reforma](Legislacao/Reforma.lean) | IBS e CBS: crédito, cobrança "por fora", transição e cashback |
+| [AnexosLc214](Legislacao/AnexosLc214.lean) | o que paga zero, 40% ou 70% da alíquota |
+| [Seletivo](Legislacao/Seletivo.lean) | o Imposto Seletivo |
+| [RegimesCombustiveisSaude](Legislacao/RegimesCombustiveisSaude.lean), [RegimesFinanceiros](Legislacao/RegimesFinanceiros.lean), [RegimesImoveis](Legislacao/RegimesImoveis.lean), [RegimesServicos](Legislacao/RegimesServicos.lean) | os regimes específicos |
 
 **Estados e cidades**
 
 | Módulo | O que tem |
 |---|---|
-| [Icms](Orcamento/Icms.lean) | ICMS entre estados, DIFAL, guerra fiscal e substituição tributária |
-| [Patrimonio](Orcamento/Patrimonio.lean) | ITR, ITCMD e IPVA pela Constituição |
-| [Municipais](Orcamento/Municipais.lean) | ISS, IPTU, ITBI, taxas e iluminação |
-| [Estados](Orcamento/Estados) | ICMS, IPVA, herança e doação, previdência, gasto e dívida dos 26 estados e do Distrito Federal, com as [notas](estados) de cada um |
+| [Icms](Legislacao/Icms.lean) | ICMS entre estados, DIFAL, guerra fiscal e substituição tributária |
+| [Patrimonio](Legislacao/Patrimonio.lean) | ITR, ITCMD e IPVA pela Constituição |
+| [Municipais](Legislacao/Municipais.lean) | ISS, IPTU, ITBI, taxas e iluminação |
+| [Estados](Legislacao/Estados) | ICMS, IPVA, herança e doação, previdência, gasto e dívida dos 26 estados e do Distrito Federal, com as [notas](estados) de cada um |
 
 ## Como ler
 
@@ -91,8 +91,23 @@ lake build
 Para ver uma conta, abra um arquivo no VS Code com a extensão do Lean, ou rode um arquivo só:
 
 ```bash
-lake env lean Orcamento/Simples.lean
+lake env lean Legislacao/Simples.lean
 ```
+
+## Usar em outro projeto
+
+Num projeto Lean com `lakefile.toml`, acrescente:
+
+```toml
+[[require]]
+name = "legislacao_tributaria"
+git = "https://github.com/orcamento-brasileiro/legislacao-tributaria-em-lean"
+rev = "main"
+```
+
+Depois rode `lake update legislacao_tributaria` e importe o que precisar, por exemplo
+`import Legislacao.Simples` ou tudo de uma vez com `import Legislacao`. É assim que as análises
+do Orçamento Brasileiro usam estas regras.
 
 ## Limites
 

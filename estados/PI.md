@@ -1,7 +1,7 @@
 # Piauí: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/PI.lean](../Orcamento/Estados/PI.lean). 28 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/PI.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/PI.lean](../Legislacao/Estados/PI.lean). 28 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/PI.lean` em 15/12/2026. Um teorema falso
 numa cópia (aposentado de R$ 5 mil paga zero) foi recusado.
 
 Os textos vêm do SAPL da Assembleia Legislativa, em PDF. Não há texto consolidado aberto: o portal de

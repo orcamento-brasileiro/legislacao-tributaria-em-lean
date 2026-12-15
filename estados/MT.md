@@ -1,7 +1,7 @@
 # Mato Grosso: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/MT.lean](../Orcamento/Estados/MT.lean). 27 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/MT.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/MT.lean](../Legislacao/Estados/MT.lean). 27 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/MT.lean` em 15/12/2026. Um teorema falso
 numa cópia (aposentado com R$ 6 mil paga R$ 379) foi recusado.
 
 Os textos foram lidos em 15/12/2026 no consolidado da Sefaz-MT. Ele deixa a "redação original" e a

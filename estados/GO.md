@@ -1,8 +1,8 @@
 # Goiás em Lean: notas
 
-Módulo: [Orcamento/Estados/GO.lean](../Orcamento/Estados/GO.lean) (namespace `Estados.GO`; importa
+Módulo: [Legislacao/Estados/GO.lean](../Legislacao/Estados/GO.lean) (namespace `Estados.GO`; importa
 `Estados.SC` para as comparações e a estrutura dos números da LRF), 37 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/GO.lean` em 15/12/2026. Teste de sanidade:
+`axiom`. Conferido com `lake env lean Legislacao/Estados/GO.lean` em 15/12/2026. Teste de sanidade:
 numa cópia, dizer que o imóvel de R$ 60.001 não paga ITCD faz o `native_decide` recusar.
 
 ## Leis lidas (15/12/2026)
@@ -142,7 +142,7 @@ sem marca no texto extraído; ficamos com o que vem antes da nota "Redação dad
 
 ## Para colar no README
 
-### 30b. Goiás ([Orcamento/Estados/GO.lean](Orcamento/Estados/GO.lean); detalhes em [estados/GO.md](estados/GO.md))
+### 30b. Goiás ([Legislacao/Estados/GO.lean](Legislacao/Estados/GO.lean); detalhes em [estados/GO.md](estados/GO.md))
 
 Lidos em 15/12/2026: Código Tributário de Goiás (ICMS, IPVA, ITCD) no site da Secretaria da
 Economia; LC 161/2020 (previdência) na Casa Civil; LC 159/2017 (Recuperação Fiscal) e LC 212/2025

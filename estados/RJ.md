@@ -1,8 +1,8 @@
 # Rio de Janeiro: regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/RJ.lean](../Orcamento/Estados/RJ.lean). 23 teoremas, sem `sorry` nem
-`axiom`. Importa [SP.lean](../Orcamento/Estados/SP.lean) para comparar os dois estados (rode
-`lake build Orcamento.Estados.SP` antes de `lake env lean Orcamento/Estados/RJ.lean`). Feito em
+Módulo: [Legislacao/Estados/RJ.lean](../Legislacao/Estados/RJ.lean). 23 teoremas, sem `sorry` nem
+`axiom`. Importa [SP.lean](../Legislacao/Estados/SP.lean) para comparar os dois estados (rode
+`lake build Legislacao.Estados.SP` antes de `lake env lean Legislacao/Estados/RJ.lean`). Feito em
 15/12/2026.
 
 ## Leis lidas (texto oficial)
@@ -108,7 +108,7 @@ art. 1º (Planalto; o ADCT pela cópia em ctresb/leis), LRF e Resolução do Sen
 
 ## Para colar no README
 
-### 31. Rio de Janeiro: ICMS e fundo de pobreza, IPVA, ITD, previdência, gasto e dívida ([Orcamento/Estados/RJ.lean](Orcamento/Estados/RJ.lean); detalhes em [estados/RJ.md](estados/RJ.md))
+### 31. Rio de Janeiro: ICMS e fundo de pobreza, IPVA, ITD, previdência, gasto e dívida ([Legislacao/Estados/RJ.lean](Legislacao/Estados/RJ.lean); detalhes em [estados/RJ.md](estados/RJ.md))
 
 Lidos em 15/12/2026 na Alerj: Lei 2.657/1996 (ICMS), LC 210/2023 (FECP), Lei 2.877/1997 (IPVA),
 Lei 7.174/2015 (ITD), LC 195/2021 (Rioprevidência); LC 212/2025 (Propag) no Planalto. Dados de 2025

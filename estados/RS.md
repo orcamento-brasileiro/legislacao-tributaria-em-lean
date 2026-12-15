@@ -1,7 +1,7 @@
 # Rio Grande do Sul: notas do protótipo Lean
 
-Módulo: [Orcamento/Estados/RS.lean](../Orcamento/Estados/RS.lean) (namespace `Estados.RS`, 32
-teoremas, sem `sorry` nem `axiom`). Conferido com `lake env lean Orcamento/Estados/RS.lean`. Teste
+Módulo: [Legislacao/Estados/RS.lean](../Legislacao/Estados/RS.lean) (namespace `Estados.RS`, 32
+teoremas, sem `sorry` nem `axiom`). Conferido com `lake env lean Legislacao/Estados/RS.lean`. Teste
 de sanidade: numa cópia, um valor de IPVA trocado e uma desigualdade invertida foram recusados.
 
 Lido em 15/12/2026. Só texto oficial; reportagem não foi usada como fonte.
@@ -98,7 +98,7 @@ vem riscado (`<strike>` ou CSS `line-through`) e foi tirado antes da leitura.
 
 ## Para o README
 
-### 30. Rio Grande do Sul ([Orcamento/Estados/RS.lean](Orcamento/Estados/RS.lean), [notas](estados/RS.md))
+### 30. Rio Grande do Sul ([Legislacao/Estados/RS.lean](Legislacao/Estados/RS.lean), [notas](estados/RS.md))
 
 Lidos em 15/12/2026: Lei 8.820/1989 e Regulamento do ICMS; Lei 8.115/1985 (IPVA) e regulamento; Lei
 8.821/1989 (ITCD); LC 15.429/2019 (previdência); Constituição do Estado (arts. 202 e 244); LC

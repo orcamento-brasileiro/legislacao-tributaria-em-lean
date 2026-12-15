@@ -1,8 +1,8 @@
 # Paraná: notas do protótipo Lean
 
-Módulo: [Orcamento/Estados/PR.lean](../Orcamento/Estados/PR.lean) (namespace `Estados.PR`, 23
+Módulo: [Legislacao/Estados/PR.lean](../Legislacao/Estados/PR.lean) (namespace `Estados.PR`, 23
 teoremas, sem `sorry` nem `axiom`; não depende de `Estados.RS`). Conferido com
-`lake env lean Orcamento/Estados/PR.lean`. Teste de sanidade: numa cópia, três teoremas falsos (IPVA
+`lake env lean Legislacao/Estados/PR.lean`. Teste de sanidade: numa cópia, três teoremas falsos (IPVA
 de R$ 1.901, alíquota média do ITCMD de 5% e o corte da previdência em R$ 20 mil) foram recusados.
 
 Lido em 15/12/2026. Só texto oficial; reportagem não foi usada como fonte.
@@ -107,7 +107,7 @@ previdência e a Constituição do Estado não foram lidas lá.
 
 ## Para o README
 
-### 31. Paraná ([Orcamento/Estados/PR.lean](Orcamento/Estados/PR.lean), [notas](estados/PR.md))
+### 31. Paraná ([Legislacao/Estados/PR.lean](Legislacao/Estados/PR.lean), [notas](estados/PR.md))
 
 Lidos em 15/12/2026: Lei 11.580/1996 (ICMS), Lei 18.573/2015 (fundo de pobreza e ITCMD), Lei
 14.260/2003 (IPVA), Lei 12.398/1998 (previdência) e as notas do governo sobre a reforma de 2019; RGF e

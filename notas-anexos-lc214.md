@@ -1,4 +1,4 @@
-# Os anexos da LC 214: o que paga menos IBS e CBS ([Orcamento/AnexosLc214.lean](Orcamento/AnexosLc214.lean))
+# Os anexos da LC 214: o que paga menos IBS e CBS ([Legislacao/AnexosLc214.lean](Legislacao/AnexosLc214.lean))
 
 A reforma troca cinco impostos por dois, o IBS e a CBS, com uma alíquota só. Mas a lei
 complementar tem listas de coisas que pagam menos: zero, 60% a menos ou 30% a menos. Essas listas

@@ -1,7 +1,7 @@
 # Rondônia: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/RO.lean](../Orcamento/Estados/RO.lean). 26 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/RO.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/RO.lean](../Legislacao/Estados/RO.lean). 26 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/RO.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 1 milhão pagando R$ 30.000 em vez de R$ 40.000) foi recusado.
 
 As leis tributárias foram lidas em 15/12/2026 no portal de legislação da Sefin, que publica o texto

@@ -1,7 +1,7 @@
 # Paraíba: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/PB.lean](../Orcamento/Estados/PB.lean). 33 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/PB.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/PB.lean](../Legislacao/Estados/PB.lean). 33 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/PB.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 2 milhões = R$ 129.000 em vez de R$ 129.500) foi recusado.
 
 Os textos foram lidos em 15/12/2026. O site da Secretaria da Fazenda (`receita.pb.gov.br`), que

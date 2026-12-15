@@ -1,9 +1,9 @@
 # São Paulo: regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/SP.lean](../Orcamento/Estados/SP.lean). 24 teoremas, sem `sorry` nem
-`axiom`. Confere com `lake env lean Orcamento/Estados/SP.lean`. Estende
-[Patrimonio.lean](../Orcamento/Patrimonio.lean) (IPVA e ITCMD de SP já estavam lá) e usa
-[Rpps.lean](../Orcamento/Rpps.lean) para comparar com a União. Feito em 15/12/2026.
+Módulo: [Legislacao/Estados/SP.lean](../Legislacao/Estados/SP.lean). 24 teoremas, sem `sorry` nem
+`axiom`. Confere com `lake env lean Legislacao/Estados/SP.lean`. Estende
+[Patrimonio.lean](../Legislacao/Patrimonio.lean) (IPVA e ITCMD de SP já estavam lá) e usa
+[Rpps.lean](../Legislacao/Rpps.lean) para comparar com a União. Feito em 15/12/2026.
 
 ## Leis lidas (texto oficial)
 
@@ -106,7 +106,7 @@ Resolução do Senado 40/2001, art. 3º.
 
 ## Para colar no README
 
-### 30. São Paulo: ICMS, IPVA, ITCMD, previdência, gasto e dívida ([Orcamento/Estados/SP.lean](Orcamento/Estados/SP.lean); detalhes em [estados/SP.md](estados/SP.md))
+### 30. São Paulo: ICMS, IPVA, ITCMD, previdência, gasto e dívida ([Legislacao/Estados/SP.lean](Legislacao/Estados/SP.lean); detalhes em [estados/SP.md](estados/SP.md))
 
 Lidos em 15/12/2026 na Alesp: Lei 6.374/1989 (ICMS), Lei 16.006/2015 (FECOEP), Lei 13.296/2008
 (IPVA), Lei 10.705/2000 (ITCMD), LC 1.012/2007 (previdência), Constituição do Estado (EC 55/2024).

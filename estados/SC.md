@@ -1,7 +1,7 @@
 # Santa Catarina em Lean: notas
 
-Módulo: [Orcamento/Estados/SC.lean](../Orcamento/Estados/SC.lean) (namespace `Estados.SC`), 31
-teoremas, sem `sorry` nem `axiom`. Conferido com `lake env lean Orcamento/Estados/SC.lean` em
+Módulo: [Legislacao/Estados/SC.lean](../Legislacao/Estados/SC.lean) (namespace `Estados.SC`), 31
+teoremas, sem `sorry` nem `axiom`. Conferido com `lake env lean Legislacao/Estados/SC.lean` em
 15/12/2026. Teste de sanidade: numa cópia, mudar o empate da previdência para `empate + 1` faz o
 `grind` recusar a prova.
 
@@ -122,7 +122,7 @@ marcado e foi limpo (45 mil caracteres de texto riscado descartados).
 
 ## Para colar no README
 
-### 30a. Santa Catarina ([Orcamento/Estados/SC.lean](Orcamento/Estados/SC.lean); detalhes em [estados/SC.md](estados/SC.md))
+### 30a. Santa Catarina ([Legislacao/Estados/SC.lean](Legislacao/Estados/SC.lean); detalhes em [estados/SC.md](estados/SC.md))
 
 Lidos em 15/12/2026: Leis 10.297/1996 (ICMS), 7.543/1988 (IPVA) e 13.136/2004 (ITCMD) no site da
 Sefaz-SC; LC 412/2008 (previdência) no site da Alesc; RGF e RREO de 2025 no Siconfi. 31 teoremas,

@@ -1,10 +1,10 @@
-# O Imposto Seletivo ([Orcamento/Seletivo.lean](Orcamento/Seletivo.lean))
+# O Imposto Seletivo ([Legislacao/Seletivo.lean](Legislacao/Seletivo.lean))
 
 O "imposto do pecado": a União cobra a mais sobre o que faz mal à saúde ou ao meio ambiente.
 Começa em 2027, no lugar do IPI (o IPI vai a zero, menos nos produtos da Zona Franca de Manaus).
 
-Para compilar só este módulo: `lake env lean Orcamento/Seletivo.lean` ou
-`lake build Orcamento.Seletivo`. Ele ainda não está no `Orcamento.lean`.
+Para compilar só este módulo: `lake env lean Legislacao/Seletivo.lean` ou
+`lake build Legislacao.Seletivo`. Ele ainda não está no `Legislacao.lean`.
 
 ## Textos lidos (todos no Planalto, em 15/12/2026)
 

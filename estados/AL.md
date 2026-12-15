@@ -1,7 +1,7 @@
 # Alagoas: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/AL.lean](../Orcamento/Estados/AL.lean). 37 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/AL.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/AL.lean](../Legislacao/Estados/AL.lean). 37 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/AL.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 1 milhão = R$ 41.000 em vez de R$ 40.000) foi recusado.
 
 Os textos foram lidos em 15/12/2026. O site da Secretaria da Fazenda (`sefaz.al.gov.br`), que

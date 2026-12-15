@@ -1,5 +1,5 @@
 name = "legislacao_tributaria"
-defaultTargets = ["Orcamento"]
+defaultTargets = ["Legislacao"]
 
 [[lean_lib]]
-name = "Orcamento"
+name = "Legislacao"

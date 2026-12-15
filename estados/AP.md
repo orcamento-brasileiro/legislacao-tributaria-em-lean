@@ -1,7 +1,7 @@
 # Amapá: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/AP.lean](../Orcamento/Estados/AP.lean). 33 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/AP.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/AP.lean](../Legislacao/Estados/AP.lean). 33 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/AP.lean` em 15/12/2026. Um teorema falso
 numa cópia (carro de R$ 80 mil com 1001 cc pagando R$ 1.200, e não R$ 2.400) foi recusado.
 
 Os textos foram lidos em 15/12/2026 no **eLegis da Assembleia Legislativa** (`elegis.al.ap.leg.br`),

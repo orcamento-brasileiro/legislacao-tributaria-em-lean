@@ -1,10 +1,10 @@
-# O INSS sobre o trabalho ([Orcamento/Inss.lean](Orcamento/Inss.lean))
+# O INSS sobre o trabalho ([Legislacao/Inss.lean](Legislacao/Inss.lean))
 
 As contribuições à Previdência que saem do salário: o desconto do empregado, a parte da empresa,
 a do autônomo e a do MEI. Números de 2026.
 
-Para compilar só este módulo: `lake env lean Orcamento/Inss.lean`. Ele ainda não está no
-`Orcamento.lean`.
+Para compilar só este módulo: `lake env lean Legislacao/Inss.lean`. Ele ainda não está no
+`Legislacao.lean`.
 
 ## Textos lidos (15/12/2026)
 
@@ -165,5 +165,5 @@ Ficam para ler: as instruções da Receita sobre o FAP e os "terceiros".
   dos benefícios (EC 103, art. 28, § 2º); o fim da 1ª faixa acompanha o salário mínimo. Os números
   aqui só valem para 2026.
 - **O módulo não usa as contas do imposto de renda.** O INSS descontado entra como dedução no IR
-  ([Orcamento/ImpostoRenda.lean](Orcamento/ImpostoRenda.lean)), mas os dois módulos ainda não
+  ([Legislacao/ImpostoRenda.lean](Legislacao/ImpostoRenda.lean)), mas os dois módulos ainda não
   conversam.

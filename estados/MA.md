@@ -1,7 +1,7 @@
 # Maranhão: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/MA.lean](../Orcamento/Estados/MA.lean). 30 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/MA.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/MA.lean](../Legislacao/Estados/MA.lean). 30 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/MA.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 300 mil = R$ 9.001) foi recusado.
 
 **Não há texto consolidado que pudéssemos abrir.** O site de legislação da Sefaz-MA

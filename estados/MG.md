@@ -1,11 +1,11 @@
 # Minas Gerais: notas da formalização
 
-Módulo: [`Orcamento/Estados/MG.lean`](../Orcamento/Estados/MG.lean) (32 teoremas, sem `sorry` nem
-`axiom`). Conferido com `lake env lean Orcamento/Estados/MG.lean` em 15/12/2026. Teste de sanidade:
+Módulo: [`Legislacao/Estados/MG.lean`](../Legislacao/Estados/MG.lean) (32 teoremas, sem `sorry` nem
+`axiom`). Conferido com `lake env lean Legislacao/Estados/MG.lean` em 15/12/2026. Teste de sanidade:
 uma cópia com dois teoremas falsos (o servidor mineiro paga menos que o da União já a partir de
 R$ 35 mil; o Executivo está "dentro" do limite de pessoal) foi recusada.
 
-Para juntar ao protótipo: `import Orcamento.Estados.MG` no `Orcamento.lean` e a seção do fim
+Para juntar ao protótipo: `import Legislacao.Estados.MG` no `Legislacao.lean` e a seção do fim
 deste arquivo no README.
 
 ## Textos lidos (15/12/2026)
@@ -118,7 +118,7 @@ art. 7º.
 
 ## Seção pronta para o README
 
-### 3X. Minas Gerais ([Orcamento/Estados/MG.lean](Orcamento/Estados/MG.lean); detalhes em [estados/MG.md](estados/MG.md))
+### 3X. Minas Gerais ([Legislacao/Estados/MG.lean](Legislacao/Estados/MG.lean); detalhes em [estados/MG.md](estados/MG.md))
 
 Lidos em 15/12/2026 no site da ALMG: Lei 6.763/1975 (ICMS), Lei 14.937/2003 (IPVA), Lei
 14.941/2003 (ITCD), LC 64/2002 (previdência) e Lei 25.282/2025 (Propag); no Planalto, LC 159

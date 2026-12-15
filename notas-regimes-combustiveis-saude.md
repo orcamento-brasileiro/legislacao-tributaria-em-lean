@@ -1,4 +1,4 @@
-# Regimes específicos: combustíveis, planos de saúde e loterias ([Orcamento/RegimesCombustiveisSaude.lean](Orcamento/RegimesCombustiveisSaude.lean))
+# Regimes específicos: combustíveis, planos de saúde e loterias ([Legislacao/RegimesCombustiveisSaude.lean](Legislacao/RegimesCombustiveisSaude.lean))
 
 Três setores não seguem a regra comum do IBS e da CBS. No combustível o imposto é por litro e
 cobrado uma vez só, na refinaria. No plano de saúde e na loteria o imposto é sobre a "margem": o

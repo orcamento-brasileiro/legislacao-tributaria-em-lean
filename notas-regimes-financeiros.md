@@ -1,4 +1,4 @@
-# Serviços financeiros na reforma ([Orcamento/RegimesFinanceiros.lean](Orcamento/RegimesFinanceiros.lean))
+# Serviços financeiros na reforma ([Legislacao/RegimesFinanceiros.lean](Legislacao/RegimesFinanceiros.lean))
 
 Bancos, seguradoras, maquininhas, fundos e corretoras não pagam IBS e CBS como uma loja. A
 reforma põe todos num regime próprio: em vez de cobrar sobre o preço, cobra sobre a margem (o que

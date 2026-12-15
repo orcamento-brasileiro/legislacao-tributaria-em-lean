@@ -1,7 +1,7 @@
 # Sergipe: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/SE.lean](../Orcamento/Estados/SE.lean). 38 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/SE.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/SE.lean](../Legislacao/Estados/SE.lean). 38 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/SE.lean` em 15/12/2026. Um teorema falso
 numa cópia (herança de R$ 5 milhões em quotas = R$ 90 mil em vez de R$ 100 mil) foi recusado.
 
 Os textos foram lidos em 15/12/2026 na versão compilada da Assembleia Legislativa (ALESE Legis),

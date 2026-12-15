@@ -1,7 +1,7 @@
 # Roraima: as regras fiscais em Lean
 
-Módulo: [Orcamento/Estados/RR.lean](../Orcamento/Estados/RR.lean). 24 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Orcamento/Estados/RR.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/RR.lean](../Legislacao/Estados/RR.lean). 24 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/RR.lean` em 15/12/2026. Um teorema falso
 numa cópia (o servidor de R$ 5 mil pagando R$ 500 em vez de R$ 550) foi recusado.
 
 As leis tributárias foram lidas em 15/12/2026 nos PDFs consolidados da Sefaz-RR. O PDF do Código
