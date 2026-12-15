@@ -60,11 +60,11 @@ RAIZ = Path(__file__).resolve().parents[2]
 # ---------------------------------------------------------------- rede
 
 
-def baixar(url: str, json_: bool = True, tentativas: int = 3):
+def baixar(url: str, json_: bool = True, tentativas: int = 4):
     for i in range(tentativas):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": AGENTE, "Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 dados = r.read()
             if not json_:
                 for cod in ("utf-8", "latin-1"):
@@ -79,7 +79,7 @@ def baixar(url: str, json_: bool = True, tentativas: int = 3):
             erro = e
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             erro = e
-        time.sleep(5 * (i + 1))
+        time.sleep(15 * (i + 1))
     print(f"  falhou: {url}: {erro}", file=sys.stderr)
     return None
 
