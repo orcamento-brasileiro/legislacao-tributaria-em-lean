@@ -229,4 +229,37 @@ theorem dentro_do_estado (cota ae am : Rat) (h : 0 < ae + am) :
   simp only [Rat.div_def]
   rw [← Rat.add_mul, ← Rat.mul_add, Rat.mul_assoc, Rat.mul_inv_cancel _ this, Rat.mul_one]
 
+/-! ## Quanto a Receita fica por cobrar para os outros
+
+Lei 11.457/2007, art. 3º, lido no Planalto em 16/12/2026
+(https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/lei/l11457.htm): a Receita cobra as
+contribuições "devidas a terceiros" e, § 1º, a retribuição por esse serviço "será de 3,5% (três
+inteiros e cinco décimos por cento) do montante arrecadado, salvo percentual diverso estabelecido em
+lei específica". § 4º: esse dinheiro vai para o Fundaf (o fundo da fiscalização da Receita).
+O salário-educação tem percentual próprio: 1% (Lei 9.424, art. 15, § 1º, a `taxa` acima). -/
+
+/-- Quem recebe a contribuição. -/
+inductive Entidade
+  | sesi | senai | sesc | senac | sest | senat | senar | sescoop
+  | sebrae | incra | salarioEducacao
+  deriving DecidableEq
+
+/-- Retribuição da Receita, em % do que ela arrecada para a entidade (Lei 11.457, art. 3º, § 1º;
+salário-educação: Lei 9.424, art. 15, § 1º). -/
+def retribuicao : Entidade → Rat
+  | .salarioEducacao => 1
+  | _ => 7/2
+
+/-- O que chega à entidade de cada `arrecadado`, depois da retribuição da Receita. -/
+def repasse (r : Entidade → Rat) (e : Entidade) (arrecadado : Rat) : Rat :=
+  arrecadado - arrecadado * r e / 100
+
+/-- De cada R$ 100 arrecadados para o Sesi, R$ 3,50 ficam com a Receita e R$ 96,50 vão ao Sesi.
+Numa indústria com folha de R$ 100 mil, Sesi e Senai (2,5%) somam R$ 2.500 por mês: R$ 87,50 ficam
+com a Receita. -/
+theorem retribuicao_sesi :
+    repasse retribuicao .sesi 100 = 193/2 ∧
+    100000 * (sesi + senai) / 100 = 2500 ∧ 2500 * retribuicao .sesi / 100 = 175/2 := by
+  native_decide
+
 end SistemaS

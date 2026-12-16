@@ -81,4 +81,37 @@ theorem degrau_imovel :
     vendaDeBem true 440000 200000 = 0 ∧ vendaDeBem true 440001 200000 = 30000 := by
   native_decide
 
+/-! ## Os títulos isentos para a pessoa física
+
+Textos lidos no Planalto em 16/12/2026:
+
+- Lei 11.033/2004, art. 3º, II: isenta "na fonte e na declaração de ajuste anual das pessoas
+  físicas, a remuneração produzida por letras hipotecárias, certificados de recebíveis imobiliários
+  e letras de crédito imobiliário"; IV (incluído pela Lei 11.311/2006): a do CDA, do WA, do CDCA,
+  da LCA e do CRA;
+- Lei 13.097/2015, art. 90, I: isentos os rendimentos da LIG (Letra Imobiliária Garantida) quando o
+  beneficiário for pessoa física residente no país.
+
+Fora dessas isenções, um título de renda fixa (um CDB, por exemplo) paga pela tabela regressiva. -/
+
+/-- Títulos de renda fixa comprados por pessoa física. -/
+inductive Titulo
+  | lci | cri | lca | cra | lig | letraHipotecaria | cda | wa | cdca | cdb
+  deriving DecidableEq
+
+/-- Isentos para a pessoa física (Lei 11.033, art. 3º, II e IV; Lei 13.097, art. 90, I). -/
+def isentoPf : Titulo → Bool
+  | .cdb => false
+  | _ => true
+
+/-- Imposto de renda da pessoa física sobre o rendimento `rend` de um título resgatado com `dias`
+de aplicação. -/
+def irTitulo (t : Titulo) (dias : Nat) (rend : Rat) : Rat :=
+  if isentoPf t then 0 else regressiva dias * rend
+
+/-- R$ 1.000 de rendimento em um ano (365 dias): o CDB paga R$ 175; LCI e LCA, nada. -/
+theorem lci_isenta :
+    irTitulo .cdb 365 1000 = 175 ∧ irTitulo .lci 365 1000 = 0 ∧ irTitulo .lca 365 1000 = 0 := by
+  native_decide
+
 end Investimentos
