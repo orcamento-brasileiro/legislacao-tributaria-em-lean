@@ -87,7 +87,8 @@ novo_ramo() {  # $1 pasta, $2 ref
 
 um() {
   chave   # a chave dura 1 hora; pega outra a cada trabalho
-  local n=$1 info estado etiquetas w="$AQUI/trabalho/$n" saida=0
+  local n=$1
+  local info estado etiquetas w="$AQUI/trabalho/$n" saida=0
   info=$(gh issue view "$n" -R "$REPO" --json state,labels,title,body) || { echo "#$n: não achei"; return; }
   estado=$(jq -r .state <<<"$info")
   etiquetas=$(jq -r '[.labels[].name] | join(",")' <<<"$info")
@@ -169,7 +170,8 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
 
 ajustar() {
   chave
-  local n=$1 info ramo etiquetas w="$AQUI/trabalho/pr-$n" saida=0 slug motivo
+  local n=$1
+  local info ramo etiquetas w="$AQUI/trabalho/pr-$n" saida=0 slug motivo
   info=$(gh pr view "$n" -R "$REPO" --json state,labels,headRefName,title) || { echo "PR #$n: não achei"; return; }
   etiquetas=$(jq -r '[.labels[].name] | join(",")' <<<"$info")
   ramo=$(jq -r .headRefName <<<"$info")
