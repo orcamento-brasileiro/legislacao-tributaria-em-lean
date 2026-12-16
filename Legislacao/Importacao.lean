@@ -1,3 +1,5 @@
+import Legislacao.Vigencia
+
 /-!
 # Imposto de importação: o empilhamento e as compras pela internet
 
@@ -249,5 +251,119 @@ produto, não 17% ou 20%. -/
 theorem remessa_ate_50_so_icms (u : Rat) (h : u ≤ 50) :
     totalRemessa (20/100) iiConforme u = u + 25/100 * u := by
   simp only [totalRemessa, iiConforme, precoComIcms]; split <;> grind
+
+/-! ## PL 5.742/2026: importação para a Copa do Mundo Feminina da FIFA 2027
+
+Mudança feita pelo PL 5.742/2026 (medidas tributárias e aduaneiras da Copa do Mundo Feminina da
+FIFA 2027). Texto lido em 16/12/2026: o autógrafo da Câmara, enviado ao Senado em 15/12/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216428). O que muda:
+
+- art. 4º, caput: "isenção dos tributos federais incidentes sobre a importação" de "alimentos,
+  suprimentos médicos, inclusive produtos farmacêuticos, combustíveis e materiais de escritório"
+  (I), "troféus, medalhas, placas" e outros objetos comemorativos (II), "materiais promocionais"
+  (III), bens "em quantidades normalmente consumidos em atividades esportivas da mesma magnitude"
+  (IV) e "outros bens não duráveis", de vida útil "de até 1 (um) ano" (V), "destinados à
+  organização ou à realização dos eventos oficiais";
+- art. 4º, § 1º: a isenção abrange IPI, II, PIS/Pasep-Importação, Cofins-Importação, as taxas do
+  Siscomex e do Mercante, o AFRMM e a CIDE dos combustíveis;
+- art. 4º, § 2º: vale para as importações da FIFA e suas subsidiárias, da entidade de entrega, das
+  confederações, das associações-membros da FIFA, da associação anfitriã (a CBF), da emissora fonte,
+  dos prestadores de serviços e das contratadas da FIFA;
+- art. 4º, § 4º: vale também para bens duráveis de valor unitário "igual ou inferior a US$
+  2.200,00";
+- art. 24: os incentivos "produzirão efeitos" até 30/6/2028 para confederações e associações-membros
+  (I); até 31/12/2028 para a emissora fonte, os prestadores de serviços e as contratadas (II); até
+  31/12/2029 para a FIFA, a entidade de entrega, as subsidiárias e a CBF (III).
+
+O ICMS é estadual e o PL 5.742/2026 não trata dele. Os bens duráveis de valor maior entram em
+admissão temporária, com os tributos suspensos (art. 5º), o que fica fora desta conta.
+Começa na data da publicação (art. 30): `inicioPl5742`. -/
+
+def situacaoPl5742 : String := "projeto: aprovado na Câmara em 9/12/2026; no Senado" -- @situacao pl-5742-2026
+/-- Art. 30: vale na data da publicação. -/
+def inicioPl5742 : Option Vigencia.Data := none -- @publicacao pl-5742-2026
+
+-- @dispositivos pl-5742-2026: art4 art4.§1 art4.§2 art4.§4 art24 art24.I art24.II art24.III
+/-- Quem importa, na lista do art. 4º, § 2º, agrupado pelos prazos do art. 24. -/
+inductive ImportadorCopa where
+  /-- Art. 24, III: a FIFA, a entidade de entrega, as subsidiárias da FIFA e a associação anfitriã. -/
+  | fifaOuCbf
+  /-- Art. 24, II: a emissora fonte, os prestadores de serviços e as contratadas da FIFA. -/
+  | emissoraPrestadorOuContratada
+  /-- Art. 24, I: as confederações e as associações-membros da FIFA (as seleções estrangeiras). -/
+  | confederacaoOuSelecao
+  deriving DecidableEq, Repr
+
+/-- Art. 24: o último dia em que a isenção produz efeitos, para cada importador. -/
+def fimPl5742 : ImportadorCopa → Vigencia.Data
+  | .fifaOuCbf => ⟨2029, 12, 31⟩
+  | .emissoraPrestadorOuContratada => ⟨2028, 12, 31⟩
+  | .confederacaoOuSelecao => ⟨2028, 6, 30⟩
+
+/-- **Nossa leitura** (não é fato) do art. 4º com o art. 24: a importação no dia `d` é isenta
+quando quem importa está na lista do § 2º (`some i`), o bem é de um dos tipos do art. 4º (I a V, ou
+durável até US$ 2.200, § 4º) e vai para os eventos oficiais (`bemDaCopa`), e o dia não passou do
+prazo do art. 24 para aquele importador. -/
+def isentaPl5742 (imp : Option ImportadorCopa) (bemDaCopa : Bool) (d : Vigencia.Data) : Bool :=
+  match imp with
+  | none => false
+  | some i => bemDaCopa && Vigencia.ateh d (fimPl5742 i)
+
+/-- Art. 4º, § 1º, I a IV: II, IPI, PIS e Cofins da importação ficam zero. O ICMS fica como está. -/
+def aliquotasPl5742 (a : Aliquotas) : Aliquotas := { a with ii := 0, ipi := 0, pis := 0, cofins := 0 }
+
+/-- Os tributos da importação com a mudança feita pelo PL 5.742/2026. As taxas do Siscomex e do
+Mercante e o AFRMM também ficam isentos (§ 1º, V a VII): numa importação isenta, `desp` deve ter só
+as outras despesas aduaneiras. -/
+def tributosPl5742 (imp : Option ImportadorCopa) (bemDaCopa : Bool) (d : Vigencia.Data)
+    (a : Aliquotas) (v desp : Rat) : Rat :=
+  if isentaPl5742 imp bemDaCopa d then tributos (aliquotasPl5742 a) v desp else tributos a v desp
+
+/-- **De cada R$ 100 importados para a Copa**, com as alíquotas do exemplo (II 20%, IPI 10%, ICMS
+18%): pela regra anterior, R$ 75,30 de tributos; com a isenção, só o ICMS, R$ 21,95 (18% por
+dentro sobre R$ 100). -/
+theorem pl5742_de_cada_100 :
+    tributos exemplo 100 0 = 6175 / 82 ∧
+      tributosPl5742 (some .fifaOuCbf) true ⟨2027, 7, 1⟩ exemplo 100 0 = 900 / 41 := by
+  native_decide
+
+/-- Os prazos do art. 24: uma seleção estrangeira importa com isenção até 30/6/2028, não em
+1º/7/2028; uma contratada da FIFA, até 31/12/2028; a FIFA e a CBF, até 31/12/2029, não em
+1º/1/2030. -/
+theorem pl5742_prazos :
+    isentaPl5742 (some .confederacaoOuSelecao) true ⟨2028, 6, 30⟩ = true ∧
+      isentaPl5742 (some .confederacaoOuSelecao) true ⟨2028, 7, 1⟩ = false ∧
+      isentaPl5742 (some .emissoraPrestadorOuContratada) true ⟨2028, 12, 31⟩ = true ∧
+      isentaPl5742 (some .emissoraPrestadorOuContratada) true ⟨2029, 1, 1⟩ = false ∧
+      isentaPl5742 (some .fifaOuCbf) true ⟨2029, 12, 31⟩ = true ∧
+      isentaPl5742 (some .fifaOuCbf) true ⟨2030, 1, 1⟩ = false := by
+  native_decide
+
+/-- Quem não está na lista do § 2º, ou um bem fora dos tipos do art. 4º, paga como antes. -/
+theorem pl5742_fora_da_lista (b : Bool) (d : Vigencia.Data) (i : ImportadorCopa) (a : Aliquotas)
+    (v desp : Rat) :
+    tributosPl5742 none b d a v desp = tributos a v desp ∧
+      tributosPl5742 (some i) false d a v desp = tributos a v desp := by
+  simp [tributosPl5742, isentaPl5742]
+
+/-- Na importação isenta, sobra só o ICMS, calculado sobre o valor e as despesas. -/
+theorem pl5742_so_icms (a : Aliquotas) (v desp : Rat) :
+    tributos (aliquotasPl5742 a) v desp = icmsPorDentro a.icms (v + desp) := by
+  simp [tributos, icms, antesDoIcms, ii, ipi, pis, cofins, aliquotasPl5742, Rat.zero_add,
+    Rat.add_zero]
+-- @fim
+
+/-- **Os tributos federais e o ICMS de uma importação no dia `d`:** a regra anterior (`tributos`)
+até o início da mudança feita pelo PL 5.742/2026; dali em diante, a do PL (`tributosPl5742`). -/
+def tributosNoDia (imp : Option ImportadorCopa) (bemDaCopa : Bool) (d : Vigencia.Data)
+    (a : Aliquotas) (v desp : Rat) : Rat :=
+  Vigencia.desde inicioPl5742 d (tributosPl5742 imp bemDaCopa d a v desp) (tributos a v desp)
+
+/-- Antes do início da mudança feita pelo PL 5.742/2026, vale a regra anterior, para qualquer
+importador. -/
+theorem pl5742_antes (imp : Option ImportadorCopa) (b : Bool) (d : Vigencia.Data) (a : Aliquotas)
+    (v desp : Rat) (h : Vigencia.antesDe inicioPl5742 d = true) :
+    tributosNoDia imp b d a v desp = tributos a v desp :=
+  Vigencia.desde_antesDe _ _ _ _ h
 
 end Importacao
