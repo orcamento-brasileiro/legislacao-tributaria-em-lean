@@ -311,11 +311,55 @@ def limitePec26 (anterior : Limite) (freioAntes freio : Bool) (ipca real : Rat) 
   if freio then ⟨limiteSeguinte base ipca (crescimentoComFreio real), semFreio⟩
   else ⟨semFreio, semFreio⟩
 
-/-- Os outros limites do § 21, em % de cada valor de referência: custeio administrativo (I),
-emendas (II), gastos tributários (III) e fundo eleitoral (IV). -/
-def limitesDoFreio : List (String × Rat) :=
-  [("custeio administrativo, fora saúde e educação", 70), ("emendas parlamentares", 90),
-   ("gastos tributários", 80), ("fundo eleitoral", 70)]
+/-! ### As outras travas do freio (art. 166, § 21, I a VI)
+
+Valem no ano em que o freio está ligado (`freioLigado`), para o projeto e a lei do orçamento e os
+créditos adicionais. Valores em reais. -/
+
+/-- I e § 22: o custeio administrativo (fora as ações de saúde do art. 198 e a manutenção do ensino
+do art. 212) fica em no máximo 70% da dotação de 2026, corrigida pelo IPCA (`ipca`, em %). O que
+conta como custeio administrativo é a lei de diretrizes orçamentárias que diz. -/
+def tetoCusteio (dotacao2026 ipca : Rat) : Rat := 7 / 10 * (dotacao2026 * (1 + ipca / 100))
+
+/-- II: as emendas individuais (§ 9º), as de bancada (§ 12) e as demais emendas não impositivas
+(menos as de correção de erro ou de texto, § 3º, III) ficam em no máximo 90% do valor global. O
+texto não diz qual é o valor global; **nossa leitura** (não é fato): o limite das emendas da LC 210.
+§ 24: o corte vale só naquele ano e não diminui o valor das emendas dos anos seguintes. -/
+def tetoEmendas (valorGlobal : Rat) : Rat := 9 / 10 * valorGlobal
+
+/-- III: os gastos tributários (benefícios de imposto) ficam em no máximo 80% do total do
+demonstrativo, "nos termos de ato do Poder Executivo", "excetuadas as hipóteses previstas nesta
+Constituição". **Nossa leitura** (não é fato): os benefícios que a Constituição prevê
+(`daConstituicao`) ficam inteiros, e o corte de 20% cai sobre o resto. -/
+def tetoGastosTributarios (total daConstituicao : Rat) : Rat :=
+  8 / 10 * (total - daConstituicao) + daConstituicao
+
+/-- IV: o fundo eleitoral (Lei 9.504, art. 16-C) fica em no máximo 70% da dotação de 2026,
+corrigida pelo IPCA. -/
+def tetoFundoEleitoral (dotacao2026 ipca : Rat) : Rat := 7 / 10 * (dotacao2026 * (1 + ipca / 100))
+
+/-- Os tributos, para o inciso V. -/
+inductive Tributo where
+  | contribuicaoPrevidenciaria | csll | pisCofins | cbs | impostoDeRenda | ipi | outro
+  deriving DecidableEq, Repr
+
+/-- As contribuições da seguridade social, de que trata o art. 195 da Constituição. -/
+def daSeguridade : Tributo → Bool
+  | .contribuicaoPrevidenciaria | .csll | .pisCofins | .cbs => true
+  | _ => false
+
+/-- V e § 25: com o freio ligado, um débito de contribuição da seguridade (art. 195) não pode ser
+pago com crédito de outro tributo da Receita Federal; continua podendo pagar a CBS com crédito de
+PIS/Cofins. Devolve `true` quando o freio proíbe a compensação; quando devolve `false`, quem decide
+é a lei de cada tributo (Lei 9.430, art. 74; Lei 11.457, art. 26-A). -/
+def freioProibeCompensar (freio : Bool) (credito debito : Tributo) : Bool :=
+  freio && daSeguridade debito && credito != debito &&
+    !(credito == .pisCofins && debito == .cbs)
+
+/-- VI: o gasto com pessoal de cada Poder ou órgão autônomo é corrigido só pelo IPCA do ano anterior
+(`ipca`, em %). Ficam fora (`foraDaConta`): a reposição de quem sai, para manter o número de
+servidores; o que a Justiça mandar pagar; e o que lei anterior ao freio já mandava pagar. -/
+def tetoPessoal (anterior ipca foraDaConta : Rat) : Rat := anterior * (1 + ipca / 100) + foraDaConta
 -- @fim
 
 /-- **O limite de gasto do ano `ano`:** pela LC 200 até a mudança da PEC 26/2026 começar; dali em
@@ -336,6 +380,81 @@ theorem pec26_antes_vale_a_anterior (ano : Nat) (a : Limite) (fa f : Bool) (ipca
 theorem pec26_freio_exemplos :
     freioLigado 2027 76 78 = true ∧ freioLigado 2027 78 76 = false ∧
     freioLigado 2027 77 77 = false ∧ freioLigado 2026 76 78 = false := by native_decide
+
+/-- **De cada R$ 100**, com inflação de 5%: de R$ 100 de custeio em 2026, o orçamento pode ter no
+máximo R$ 73,50; de R$ 100 de emendas, R$ 90; de R$ 100 de benefícios de imposto fora da
+Constituição, R$ 80; de R$ 100 de fundo eleitoral em 2026, R$ 73,50; de R$ 100 de pessoal, R$ 105,
+mais o que fica fora da conta. -/
+theorem travas_de_cada_100 :
+    tetoCusteio 100 5 = 147 / 2 ∧ tetoEmendas 100 = 90 ∧ tetoGastosTributarios 100 0 = 80 ∧
+    tetoFundoEleitoral 100 5 = 147 / 2 ∧ tetoPessoal 100 5 0 = 105 := by native_decide
+
+/-- Os benefícios que a Constituição prevê não diminuem: com R$ 100 de benefícios, R$ 30 deles da
+Constituição, o teto é R$ 86 (R$ 30 inteiros e R$ 56, 80% de R$ 70). -/
+theorem travas_beneficio_da_constituicao : tetoGastosTributarios 100 30 = 86 := by native_decide
+
+/-- Com o freio ligado: um crédito de imposto de renda não paga a contribuição previdenciária nem a
+CSLL; um crédito de PIS/Cofins paga a CBS; um crédito de contribuição previdenciária paga a própria
+contribuição; e o débito de imposto de renda fica com a lei de cada tributo. Sem o freio, ele não proíbe nada. -/
+theorem travas_compensacao :
+    freioProibeCompensar true .impostoDeRenda .contribuicaoPrevidenciaria = true ∧
+    freioProibeCompensar true .impostoDeRenda .csll = true ∧
+    freioProibeCompensar true .pisCofins .cbs = false ∧
+    freioProibeCompensar true .contribuicaoPrevidenciaria .contribuicaoPrevidenciaria = false ∧
+    freioProibeCompensar true .csll .impostoDeRenda = false ∧
+    freioProibeCompensar false .impostoDeRenda .contribuicaoPrevidenciaria = false := by native_decide
+
+/-- O teto de pessoal só sobe com a inflação: com inflação zero e nada fora da conta, fica igual. -/
+theorem travas_pessoal_sem_ganho_real (a : Rat) : tetoPessoal a 0 0 = a := by
+  unfold tetoPessoal; grind
+
+/-! ### As travas com os números do orçamento de 2027
+
+Em R$ milhões. Fontes: Consultorias de Orçamento da Câmara e do Senado, "Informativo do PLOA 2027"
+(setembro de 2026); Ministério do Planejamento, projeto de lei de diretrizes de 2027, Anexo IV.15.1
+(gastos tributários projetados para 2027); TSE, fundo eleitoral de 2026. São contas nossas. -/
+
+/-- **Emendas:** o projeto de orçamento de 2027 reservava R$ 28.500 milhões para emendas
+individuais, R$ 16.300 milhões para as de bancada, e o limite das não impositivas era R$ 12.700
+milhões: R$ 57.500 milhões. Com o freio, no máximo R$ 51.750 milhões: R$ 5.750 milhões a menos. -/
+theorem travas_2027_emendas :
+    tetoEmendas (28500 + 16300 + 12700) = 51750 ∧
+    (28500 + 16300 + 12700) - tetoEmendas (28500 + 16300 + 12700) = 5750 := by native_decide
+
+/-- **Benefícios de imposto:** o anexo projeta R$ 434.320,7 milhões em 2027. **Nossa leitura** (não
+é fato) de quais a Constituição prevê: Simples Nacional (art. 146, III, d), R$ 77.507,8 milhões;
+Zona Franca de Manaus (ADCT, arts. 40 e 92-A), R$ 34.316 milhões; entidades filantrópicas (art. 195,
+§ 7º), R$ 26.542,1 milhões. Sobram R$ 295.954,8 milhões, e o corte de 20% é de R$ 59.190,96
+milhões. Se nada ficasse de fora, seria R$ 86.864,14 milhões. -/
+theorem travas_2027_beneficios :
+    (4343207 : Rat) / 10 - tetoGastosTributarios (4343207 / 10) ((775078 + 343160 + 265421) / 10)
+      = 5919096 / 100 ∧
+    (4343207 : Rat) / 10 - tetoGastosTributarios (4343207 / 10) 0 = 8686414 / 100 := by
+  native_decide
+
+/-- **Fundo eleitoral:** R$ 4.960 milhões em 2026. Ele só existe em ano de eleição; a próxima é a de
+2028. Corrigido pela inflação que o governo projetava para 2026 (5,08%) e 2027 (3,60%), o teto seria
+de uns R$ 3.779,72 milhões. -/
+theorem travas_2028_fundo_eleitoral :
+    tetoFundoEleitoral 4960 ((10508 * 10360 / 10000 - 10000) / 100) > 377971 / 100 ∧
+    tetoFundoEleitoral 4960 ((10508 * 10360 / 10000 - 10000) / 100) < 377973 / 100 := by
+  native_decide
+
+/-- **Pessoal**, sem sentenças judiciais (Mensagem do PLOA 2027, tabela 27, e IPCA de 2026
+projetado em 5,08%). Teto = a dotação de 2026 × 1,0508, antes do que fica fora da conta:
+- Judiciário: R$ 50.908 milhões em 2026, R$ 55.305 milhões no projeto; teto R$ 53.494,1 milhões;
+- Ministério Público da União: R$ 7.777 milhões, R$ 8.492 milhões; teto R$ 8.172,1 milhões;
+- Defensoria: R$ 510 milhões, R$ 611 milhões; teto R$ 535,9 milhões;
+- Legislativo: R$ 14.402 milhões, R$ 15.161 milhões; teto R$ 15.133,6 milhões;
+- Executivo, fora o Fundo do DF: R$ 350.419 milhões, R$ 361.498 milhões; teto R$ 368.220,3 milhões.
+Os quatro primeiros passam do teto, somados, em R$ 2.233,27 milhões; o Executivo fica abaixo. -/
+theorem travas_2027_pessoal :
+    tetoPessoal 50908 (508 / 100) 0 < 55305 ∧ tetoPessoal 7777 (508 / 100) 0 < 8492 ∧
+    tetoPessoal 510 (508 / 100) 0 < 611 ∧ tetoPessoal 14402 (508 / 100) 0 < 15161 ∧
+    tetoPessoal 350419 (508 / 100) 0 > 361498 ∧
+    55305 - tetoPessoal 50908 (508 / 100) 0 + (8492 - tetoPessoal 7777 (508 / 100) 0) +
+      (611 - tetoPessoal 510 (508 / 100) 0) + (15161 - tetoPessoal 14402 (508 / 100) 0)
+      = 22332724 / 10000 := by native_decide
 
 /-- O freio nunca deixa o gasto crescer mais do que a regra da LC 200, e nunca mais de 1,8%. -/
 theorem pec26_freio_so_aperta (r : Rat) :
