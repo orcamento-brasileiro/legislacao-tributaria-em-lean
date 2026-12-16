@@ -46,6 +46,19 @@
 - **CIDE-Digital:** fica toda com a União. Durante 5 anos, vai para proteção de crianças na internet, proteção de dados, combate a golpes, saúde mental, digitalização do SUS e jornalismo (art. 13 do projeto). Ela não é dividida com estados e cidades: a Constituição só divide a CIDE dos combustíveis (art. 159, III).
 - **Sistema S:** os R$ 3,50 a mais de cada R$ 100 vão para o Fundaf, o fundo da fiscalização da Receita (Lei 11.457, art. 3º, § 4º).
 
+### O que isso faz com a meta, o limite de gasto e a dívida?
+
+**A lei diz** (módulos `RegraFiscal` e `Divida`):
+- A meta de resultado primário (a sobra antes dos juros) tem folga de 0,25% do PIB para cada lado (LRF, art. 4º, § 5º, IV). Receita a mais ajuda a cumprir a meta.
+- O limite de gasto cresce 70% do que a receita cresceu acima da inflação (50% se a meta não foi cumprida), sempre entre 0,6% e 2,5% ao ano (LC 200, art. 5º; `crescimentoReal`).
+- O que sobra a mais no primário é dívida a menos, real por real (`dividaSeguinte`, nossa conta).
+- Depois de um déficit primário, nenhuma lei que dê benefício tributário pode ser promulgada até haver sobra (LC 200, art. 6º-A; `podeBeneficioTributario`). Este projeto tira uma isenção em vez de dar uma, então essa trava não o alcança.
+
+**Os dados mostram** (Banco Central e Tesouro, os mesmos números da página "Regra fiscal" do Orçamento Brasileiro):
+- **Meta:** o projeto de lei de diretrizes de 2027 pede uma sobra de R$ 73,2 bilhões. Os R$ 18 bilhões estimados pelo governo são R$ 24,60 de cada R$ 100 dessa meta.
+- **Limite:** no cálculo dos limites de 2025 e de 2027, a receita cresceu 5,78% e 5,36% acima da inflação, e o gasto ficou no teto de 2,5%. Enquanto a receita crescer mais de 3,57%, o limite fica no teto (conferido no Lean para qualquer receita acima de 5,36%). Ou seja: os R$ 18 bilhões não aumentam o que o governo pode gastar dentro do limite, e vão para o resultado.
+- **A trava dos benefícios:** o Banco Central apurou déficit primário em 2024 (R$ 45,4 bilhões) e em 2025 (R$ 58,7 bilhões). **Nossa leitura** (não é fato): a trava do art. 6º-A está ligada, e só desliga com um ano de sobra.
+
 ### O projeto diz como cobre o custo?
 
 Este projeto aumenta a arrecadação, então não precisa mostrar compensação (Lei de Responsabilidade Fiscal, art. 14, que vale para quem reduz imposto). O Capítulo II, que muda o tratamento dos créditos dos bancos com calotes, também tem efeito no caixa. **O autor diz** que ele "não constitui benefício fiscal". Não há conta pública do efeito dele.
