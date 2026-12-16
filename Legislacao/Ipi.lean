@@ -1,4 +1,5 @@
 import Legislacao.Vigencia
+import Legislacao.RegraFiscal
 
 /-!
 # IPI: o imposto sobre produtos industrializados
@@ -321,15 +322,11 @@ O que muda no IPI (art. 5º e art. 8º da PEC):
 - novo ADCT art. 126-A: "A partir da produção de efeito das alíquotas" do IS, "I – será cobrado o
   imposto previsto no inciso VIII [o IS]; e II – cessará a incidência do imposto previsto no inciso
   IV [o IPI]" sobre esses produtos;
-- art. 9º: começa na data da publicação (`inicioPec26`).
+- art. 9º: começa na data da publicação (`RegraFiscal.inicioPec26`, junto com o freio do gasto).
 
 As alíquotas do IS de 2027 estão na MP 1.399/2026, com efeito a partir de 2/2/2027, se ela virar
 lei até 31/12/2026 (ver `Seletivo`).
 -/
-
-def situacaoPec26 : String := "projeto: aprovado na Câmara em 11/12/2026; a parte não alterada vai à promulgação" -- @situacao pec-26-2026
-/-- Início da mudança: a data da publicação da emenda (art. 9º). O robô preenche. -/
-def inicioPec26 : Option Vigencia.Data := none -- @publicacao pec-26-2026
 
 -- @dispositivos pec-26-2026: art5 art8
 /-- O dia está antes de as alíquotas do IS produzirem efeito. `efeitoIs = none`: elas ainda não
@@ -351,7 +348,7 @@ def aliquota2027Pec26 (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p :
 132) até o início da mudança da PEC 26/2026; dali em diante, a da PEC. `efeitoIs` é o dia em que as
 alíquotas do IS começam. -/
 def aliquotaNoDia (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Rat :=
-  Vigencia.desde inicioPec26 d (aliquota2027Pec26 efeitoIs d p) (aliquota2027 p)
+  Vigencia.desde RegraFiscal.inicioPec26 d (aliquota2027Pec26 efeitoIs d p) (aliquota2027 p)
 
 /-- O IS só é cobrado a partir do efeito das alíquotas (ADCT art. 126-A, I). -/
 def cobraIs (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Bool :=
@@ -385,7 +382,7 @@ theorem pec26_sem_mp (d : Vigencia.Data) (p : Produto) (hs : p.temSeletivo = tru
 /-- **Antes do início da mudança, vale a regra anterior**, em qualquer dia: a PEC 26/2026 não mexe
 nas contas dos dias de antes. -/
 theorem pec26_antes_vale_a_anterior (e : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto)
-    (h : Vigencia.antesDe inicioPec26 d = true) : aliquotaNoDia e d p = aliquota2027 p :=
+    (h : Vigencia.antesDe RegraFiscal.inicioPec26 d = true) : aliquotaNoDia e d p = aliquota2027 p :=
   Vigencia.desde_antesDe _ _ _ _ h
 
 /-- MP 1.399: as alíquotas do IS valem a partir de 2/2/2027. -/

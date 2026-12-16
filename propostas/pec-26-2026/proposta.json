@@ -13,6 +13,7 @@
   "fonteTexto": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216196",
   "juntarSozinho": true,
   "modulos": [
+    "Legislacao/RegraFiscal.lean",
     "Legislacao/Ipi.lean"
   ]
 }

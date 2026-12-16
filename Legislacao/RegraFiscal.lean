@@ -1,3 +1,5 @@
+import Legislacao.Vigencia
+
 /-!
 # A regra fiscal da União: quanto o governo pode gastar e a meta de sobra
 
@@ -250,6 +252,120 @@ def precisaExplicar (resultado pib : Rat) : Bool := decide (resultado < 5 / 1000
 infração. Com PIB de R$ 12.000 bilhões, uma sobra abaixo de R$ 60 bilhões já obriga a explicar. -/
 theorem outras_exemplos :
     bloqueioMaximo 200 = 50 ∧ precisaExplicar 59 12000 = true ∧ precisaExplicar 60 12000 = false := by
+  native_decide
+
+/-! ## PEC 26/2026: o freio de 1,8% quando a dívida cresce
+
+Mudança feita pela PEC 26/2026 (o pacote fiscal) no art. 166 da Constituição (novos §§ 21 a 25) e
+no seu art. 2º. Texto lido em 15/12/2026: a redação final aprovada pela Câmara em 11/12/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216196). O que muda:
+
+- art. 166, § 21: "Na hipótese de apuração, pelo Banco Central do Brasil, de crescimento interanual
+  da dívida bruta do governo geral em percentual do Produto Interno Bruto (PIB) em relação ao
+  exercício anterior ao da elaboração do projeto de lei orçamentária anual", o orçamento observa
+  limites: 70% do valor global para custeio administrativo (I), 90% para emendas parlamentares (II),
+  80% do total dos gastos tributários (III), 70% do fundo eleitoral de 2026 corrigido (IV), vedação
+  de compensar débitos de contribuições com créditos de outros tributos (V) e pessoal corrigido só
+  pelo IPCA (VI). § 22: o custeio é comparado com 2026 corrigido e não inclui saúde nem educação.
+  § 23: vale "a partir da lei orçamentária anual de 2027";
+- art. 2º, § 2º: quando o § 21 se aplica, "deverá ser limitado a 1,80% [...] o crescimento real da
+  despesa sujeita ao limite de despesas primárias [...], não se incorporando tal redução temporária
+  à base de cálculo do referido limite, ressalvado o disposto no § 3º";
+- art. 2º, § 3º: "No primeiro exercício em que deixar de ser aplicado o disposto no § 21 [...], a
+  base de cálculo do limite [...] será o limite de despesas do exercício anterior, considerada a
+  redução de que trata o § 2º";
+- art. 2º, § 1º: "A redução [...] contribuirá com o resultado primário";
+- art. 9º: a emenda entra em vigor na data da publicação.
+-/
+
+def situacaoPec26 : String := "projeto: aprovado na Câmara em 11/12/2026; a parte não alterada vai à promulgação" -- @situacao pec-26-2026
+/-- Início da mudança: a data da publicação da emenda (art. 9º). O robô preenche. -/
+def inicioPec26 : Option Vigencia.Data := none -- @publicacao pec-26-2026
+
+-- @dispositivos pec-26-2026: art1 art2.§2 art2.§3
+/-- **Nossa leitura** (não é fato) do art. 166, § 21: o freio liga no orçamento do ano `ano` se a
+dívida bruta, em % do PIB, cresceu no ano anterior ao da elaboração do projeto (`dividaPibAntes`,
+`dividaPibDepois`: a relação no fim de cada um dos dois anos, apurada pelo Banco Central), a partir do
+orçamento de 2027 (§ 23). -/
+def freioLigado (ano : Nat) (dividaPibAntes dividaPibDepois : Rat) : Bool :=
+  2027 ≤ ano && decide (dividaPibAntes < dividaPibDepois)
+
+/-- O crescimento real do limite de gasto com o freio (art. 2º, § 2º): no máximo 1,8%. -/
+def crescimentoComFreio (real : Rat) : Rat := min (18 / 10) real
+
+/-- O limite de gasto de um ano e a base de cálculo que segue para o ano seguinte. Com o freio, o
+limite é menor, mas a base continua a de sem freio (art. 2º, § 2º); no primeiro ano sem freio, a
+base passa a ser o limite com o corte (§ 3º). -/
+structure Limite where
+  /-- o limite de gasto do ano, em reais -/
+  efetivo : Rat
+  /-- a base de onde se calcula o limite do ano seguinte, em reais -/
+  base : Rat
+
+/-- **Nossa leitura** (não é fato) do art. 2º, §§ 2º e 3º: o limite do ano, dado o do ano anterior
+(`anterior`), se o freio estava ligado no ano anterior (`freioAntes`) e se está agora (`freio`), a
+inflação (`ipca`, em %) e o crescimento real pela regra da LC 200 (`real`, em %). -/
+def limitePec26 (anterior : Limite) (freioAntes freio : Bool) (ipca real : Rat) : Limite :=
+  let base := if freioAntes && !freio then anterior.efetivo else anterior.base
+  let semFreio := limiteSeguinte base ipca real
+  if freio then ⟨limiteSeguinte base ipca (crescimentoComFreio real), semFreio⟩
+  else ⟨semFreio, semFreio⟩
+
+/-- Os outros limites do § 21, em % de cada valor de referência: custeio administrativo (I),
+emendas (II), gastos tributários (III) e fundo eleitoral (IV). -/
+def limitesDoFreio : List (String × Rat) :=
+  [("custeio administrativo, fora saúde e educação", 70), ("emendas parlamentares", 90),
+   ("gastos tributários", 80), ("fundo eleitoral", 70)]
+-- @fim
+
+/-- **O limite de gasto do ano `ano`:** pela LC 200 até a mudança da PEC 26/2026 começar; dali em
+diante, com o freio do art. 2º, § 2º, quando ele está ligado. Conta como começado no ano se a emenda
+saiu até 31 de dezembro dele (art. 2º, § 5º: em 2027 o corte pode ser feito por bloqueio). -/
+def limiteNoAno (ano : Nat) (anterior : Limite) (freioAntes freio : Bool) (ipca real : Rat) : Limite :=
+  Vigencia.desde inicioPec26 ⟨ano, 12, 31⟩ (limitePec26 anterior freioAntes freio ipca real)
+    (let l := limiteSeguinte anterior.efetivo ipca real; ⟨l, l⟩)
+
+/-- Antes do início da mudança, vale a regra anterior: o limite cresce pela LC 200, sem freio. -/
+theorem pec26_antes_vale_a_anterior (ano : Nat) (a : Limite) (fa f : Bool) (ipca real : Rat)
+    (h : Vigencia.antesDe inicioPec26 ⟨ano, 12, 31⟩ = true) :
+    limiteNoAno ano a fa f ipca real =
+      ⟨limiteSeguinte a.efetivo ipca real, limiteSeguinte a.efetivo ipca real⟩ :=
+  Vigencia.desde_antesDe _ _ _ _ h
+
+/-- O freio só liga a partir de 2027 e só quando a dívida cresceu em relação ao PIB. -/
+theorem pec26_freio_exemplos :
+    freioLigado 2027 76 78 = true ∧ freioLigado 2027 78 76 = false ∧
+    freioLigado 2027 77 77 = false ∧ freioLigado 2026 76 78 = false := by native_decide
+
+/-- O freio nunca deixa o gasto crescer mais do que a regra da LC 200, e nunca mais de 1,8%. -/
+theorem pec26_freio_so_aperta (r : Rat) :
+    crescimentoComFreio r ≤ r ∧ crescimentoComFreio r ≤ 18 / 10 := by
+  unfold crescimentoComFreio; constructor <;> grind
+
+/-- **Em reais**, com uma base de R$ 2.400 bilhões, inflação de 4% e crescimento real de 2,5% pela
+LC 200 (números de exemplo):
+- sem freio, o limite vai a R$ 2.558,40 bilhões;
+- com o freio, a R$ 2.540,93 bilhões: R$ 17,47 bilhões a menos, que vão para o resultado (§ 1º);
+- se a receita crescesse só 2% (crescimento real de 1,4%), o freio não mudaria nada. -/
+theorem pec26_freio_em_reais :
+    limiteSeguinte 2400 4 (5 / 2) = 63960 / 25 ∧
+    limiteSeguinte 2400 4 (crescimentoComFreio (5 / 2)) = 317616 / 125 ∧
+    limiteSeguinte 2400 4 (5 / 2) - limiteSeguinte 2400 4 (crescimentoComFreio (5 / 2)) = 2184 / 125 ∧
+    crescimentoComFreio (7 / 5) = 7 / 5 := by native_decide
+
+/-- **O corte vira permanente quando o freio desliga** (§ 3º). Dois anos com base de R$ 2.400
+bilhões, inflação de 4% e crescimento de 2,5%: no 1º ano, com freio, o limite é R$ 2.540,93 bilhões
+e a base segue sem o corte (R$ 2.558,40 bilhões); no 2º ano, ainda com freio, o limite sai da base
+sem corte. Se no 2º ano o freio desligar, o limite sai do limite com corte (R$ 2.540,93 bilhões) e
+não da base: R$ 2.708,63 bilhões em vez de R$ 2.727,25 bilhões. -/
+theorem pec26_corte_vira_permanente :
+    (limitePec26 ⟨2400, 2400⟩ false true 4 (5 / 2)).efetivo = 317616 / 125 ∧
+    (limitePec26 ⟨2400, 2400⟩ false true 4 (5 / 2)).base = 63960 / 25 ∧
+    (limitePec26 ⟨317616 / 125, 63960 / 25⟩ true true 4 (5 / 2)).efetivo =
+      limiteSeguinte (63960 / 25) 4 (18 / 10) ∧
+    (limitePec26 ⟨317616 / 125, 63960 / 25⟩ true false 4 (5 / 2)).efetivo =
+      limiteSeguinte (317616 / 125) 4 (5 / 2) ∧
+    limiteSeguinte (317616 / 125) 4 (5 / 2) < limiteSeguinte (63960 / 25) 4 (5 / 2) := by
   native_decide
 
 end RegraFiscal
