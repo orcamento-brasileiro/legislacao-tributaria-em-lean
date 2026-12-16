@@ -1,4 +1,6 @@
 import Legislacao.Reparticao
+import Legislacao.RegraFiscal
+import Legislacao.Divida
 import Legislacao.Minimos
 import Legislacao.Pessoal
 import Legislacao.Repasses
