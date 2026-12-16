@@ -152,14 +152,24 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
     fi
     git add Legislacao.lean Legislacao propostas/"$slug" \
     && git_robo commit -q -m "$titulo" -m "Escrito pelo Claude no servidor a partir do aviso #$n do radar." \
-    && git_robo push -q origin "$ramo"
+    && git_robo push -q --force origin "$ramo"
   ) || { gh issue comment "$n" -R "$REPO" --body "Escrevi, mas não consegui enviar o ramo." >/dev/null; return; }
   { tail -n +2 "$w/.resumo-pr.md"; echo
     [ -d "$w/.lei-atual" ] && echo "O primeiro commit põe no repositório a lei como está hoje; o segundo, a mudança do projeto." && echo
     echo "Escrito pelo Claude no servidor, a partir do aviso #$n do radar. **Confira o texto oficial antes de aprovar.**"; } > "$w/.corpo-pr.md"
-  local url
-  url=$(gh pr create -R "$REPO" --draft --base main --head "$ramo" --label proposta \
-          --title "$titulo" --body-file "$w/.corpo-pr.md")
+  local url existente
+  existente=$(gh pr list -R "$REPO" --head "$ramo" --state open --json number -q '.[0].number // empty')
+  if [ -n "$existente" ]; then
+    # Refeito: o mesmo pull request, com o texto novo; a marca de estado do robô (votações já
+    # comentadas, situação) continua, para ele não repetir os comentários.
+    gh pr view "$existente" -R "$REPO" --json body -q .body | grep -o '<!-- estado do robô: .* -->' >> "$w/.corpo-pr.md"
+    gh pr edit "$existente" -R "$REPO" --title "$titulo" --body-file "$w/.corpo-pr.md" >/dev/null
+    gh pr comment "$existente" -R "$REPO" --body "Refiz este pull request a partir do aviso #$n." >/dev/null
+    url=$(gh pr view "$existente" -R "$REPO" --json url -q .url)
+  else
+    url=$(gh pr create -R "$REPO" --draft --base main --head "$ramo" --label proposta \
+            --title "$titulo" --body-file "$w/.corpo-pr.md")
+  fi
   gh issue edit "$n" -R "$REPO" --remove-label escrevendo --add-label escrito >/dev/null
   gh issue comment "$n" -R "$REPO" --body "Pull request em rascunho: $url" >/dev/null
   echo "#$n: $url"
