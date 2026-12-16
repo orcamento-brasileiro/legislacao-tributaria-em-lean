@@ -1,0 +1,12 @@
+{
+  "nome": "PL 1361/2025",
+  "tipo": "lei",
+  "camara": 2491321,
+  "senado": {"sigla": "PL", "numero": 1361, "ano": 2025},
+  "ementa": "Altera a Lei nº 14.260, de 8 de dezembro de 2021, para tornar permanentes os incentivos à indústria da reciclagem e ampliar o limite de dedução do imposto sobre a renda devido por pessoas jurídicas.",
+  "desde": "2026-12-16",
+  "textoEnviado": "propostas/pl-1361-2025/autografo.txt",
+  "fonteTexto": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3162768",
+  "modulos": ["Legislacao/IncentivoReciclagem.lean"],
+  "juntarSozinho": true
+}

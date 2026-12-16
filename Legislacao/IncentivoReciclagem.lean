@@ -107,4 +107,98 @@ theorem pj_nunca_passa_do_limite (d : Vigencia.Data) (lucro apoio : Rat) (h : 0 
   unfold deducaoPj deducaoPjCom limitePj irpjNormal
   split <;> grind
 
+/-! ## PL 1361/2025: o incentivo fica sem prazo e o limite da empresa sobe de 1% para 4%
+
+Mudança feita pelo PL 1361/2025 na Lei 14.260/2021, arts. 3º e 4º. Texto lido em 16/12/2026: o
+autógrafo da Câmara de 8/7/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3162768), com a Emenda nº
+1-CMA, de redação, aprovada pelo Senado em 15/12/2026. O que muda:
+
+- art. 3º, na redação do art. 2º do PL 1361/2025: sai "nos 5 (cinco) anos seguintes ao início da
+  produção de efeitos desta Lei"; a União "facultará às pessoas físicas e às pessoas jurídicas
+  tributadas com base no lucro real a dedução de parcela do imposto sobre a renda devido", sem
+  prazo. A Emenda 1-CMA acrescenta "nos termos do art. 14-A da Lei Complementar nº 101" (a Lei de
+  Responsabilidade Fiscal). O art. 14-A da LC 101 (incluído pela LC 224/2025) pede, para benefício
+  de pessoa jurídica, "prazo de vigência, que não poderá ser superior a 5 (cinco) anos" (inciso
+  II), salvo investimento de longo prazo (§ 1º). **Nossa leitura** (não é fato): o texto do art. 3º
+  não traz data de fim, e as contas abaixo seguem o texto; como a remissão ao art. 14-A pesa no
+  prazo da empresa é questão que o texto não resolve;
+- art. 4º, II, na redação do art. 2º do PL 1361/2025: pessoa jurídica, "limitada a 4% (quatro por
+  cento) do imposto devido em cada período de apuração trimestral ou anual, observado o disposto no
+  § 4º do art. 3º da Lei nº 9.249 [...] e na lei orçamentária anual";
+- o limite da pessoa física (6%, art. 4º, I) e o parágrafo único do art. 4º não mudam;
+- art. 14: muda a composição da Comissão Nacional de Incentivo à Reciclagem (sem conta de imposto).
+
+Começa na data da publicação (art. 4º do PL 1361/2025): `inicioPl1361`. -/
+
+def situacaoPl1361 : String := "projeto: aprovado no Senado em 15/12/2026, vai à sanção" -- @situacao pl-1361-2025
+/-- Art. 4º do PL 1361/2025: vale na data da publicação. -/
+def inicioPl1361 : Option Vigencia.Data := none -- @publicacao pl-1361-2025
+
+-- @dispositivos pl-1361-2025: art2
+/-- Art. 4º, II, na redação do PL 1361/2025: 4% do imposto devido da empresa. -/
+def limitePjPl1361 : Rat := 4/100
+
+/-- **Nossa leitura** (não é fato) do art. 4º, II, na redação do PL 1361/2025: a empresa deduz o
+que gastou no projeto até 4% do IRPJ de 15% (o adicional continua sem dedução), em qualquer ano.
+O texto também manda observar a lei orçamentária anual; o teto que ela fixar para o total do
+incentivo não está nesta conta. -/
+def deducaoPjPl1361 (lucro apoio : Rat) : Rat := deducaoPjCom limitePjPl1361 lucro apoio
+
+/-- **Nossa leitura** (não é fato) do art. 3º, na redação do PL 1361/2025: a dedução da pessoa
+física fica sem prazo, com o mesmo limite de 6% do art. 4º, I. -/
+def deducaoPfPl1361 (impostoDevido outrosIncentivos apoio : Rat) : Rat :=
+  deducaoPfCom impostoDevido outrosIncentivos apoio
+-- @fim
+
+/-- **A dedução da empresa no dia `d`:** a regra anterior (`deducaoPj`, Lei 14.260/2021 na redação
+da LC 222/2025) até o início da mudança feita pelo PL 1361/2025; dali em diante, a do PL. -/
+def deducaoPjNoDia (d : Vigencia.Data) (lucro apoio : Rat) : Rat :=
+  Vigencia.desde inicioPl1361 d (deducaoPjPl1361 lucro apoio) (deducaoPj d lucro apoio)
+
+/-- **A dedução da pessoa física no dia `d`:** a regra anterior (`deducaoPf`) até o início da
+mudança feita pelo PL 1361/2025; dali em diante, a do PL. -/
+def deducaoPfNoDia (d : Vigencia.Data) (impostoDevido outrosIncentivos apoio : Rat) : Rat :=
+  Vigencia.desde inicioPl1361 d (deducaoPfPl1361 impostoDevido outrosIncentivos apoio)
+    (deducaoPf d impostoDevido outrosIncentivos apoio)
+
+-- @dispositivos pl-1361-2025: art2
+/-- **Empresa com lucro de R$ 10 milhões.** IRPJ de 15% = R$ 1,5 milhão. Com a mudança feita pelo
+PL 1361/2025, o limite é 4% disso, R$ 60 mil (eram R$ 15 mil com 1%). Se ela põe R$ 50 mil num
+projeto, deduz os R$ 50 mil. -/
+theorem pl1361_empresa_10_milhoes :
+    deducaoPjPl1361 10000000 50000 = 50000 ∧ deducaoPjPl1361 10000000 100000 = 60000 := by
+  native_decide
+
+/-- A mesma empresa, com R$ 50 mil no projeto, paga de IRPJ R$ 1,5 milhão + R$ 976 mil de
+adicional − R$ 50 mil = R$ 2.426.000 (eram R$ 2.461.000 com o limite de 1%). -/
+theorem pl1361_empresa_10_milhoes_irpj :
+    irpj (deducaoPjPl1361 10000000 50000) 10000000 = 2426000 := by native_decide
+
+/-- **De cada R$ 100 de IRPJ de 15%**, a empresa pode passar até R$ 4 a projetos de reciclagem e
+descontar do imposto (eram R$ 1). -/
+theorem pl1361_de_cada_100 : deducaoPjPl1361 (100 / (15/100)) 1000 = 4 := by native_decide
+
+/-- O limite da empresa fica 4 vezes o da regra anterior, para qualquer lucro, quando ela põe no
+projeto o bastante para usar o limite todo. -/
+theorem pl1361_quatro_vezes (lucro : Rat) (h : 0 ≤ lucro) :
+    deducaoPjPl1361 lucro (lucro) = 4 * deducaoPjCom limitePj lucro lucro := by
+  unfold deducaoPjPl1361 deducaoPjCom limitePjPl1361 limitePj irpjNormal
+  grind
+
+/-- **Sem prazo:** com a mudança feita pelo PL 1361/2025, a dedução vale em 2027, 2030 ou 2040 do
+mesmo jeito. -/
+theorem pl1361_sem_prazo :
+    deducaoPfPl1361 10000 0 1000 = 600 ∧ deducaoPjPl1361 10000000 50000 = 50000 := by
+  native_decide
+-- @fim
+
+/-- **Antes do início da mudança feita pelo PL 1361/2025, vale a regra anterior**, com o limite de
+1% e o prazo de 2022 a 2026. -/
+theorem pl1361_antes_vale_a_regra_anterior (d : Vigencia.Data) (lucro apoio imposto outros : Rat)
+    (h : Vigencia.antesDe inicioPl1361 d = true) :
+    deducaoPjNoDia d lucro apoio = deducaoPj d lucro apoio ∧
+    deducaoPfNoDia d imposto outros apoio = deducaoPf d imposto outros apoio :=
+  ⟨Vigencia.desde_antesDe _ _ _ _ h, Vigencia.desde_antesDe _ _ _ _ h⟩
+
 end IncentivoReciclagem
