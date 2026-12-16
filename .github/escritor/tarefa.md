@@ -58,12 +58,20 @@ Antes de começar, leia `propostas/README.md` (como o robô acompanha o projeto)
    - separe o que o texto diz do que é leitura sua ("**Nossa leitura** (não é fato)").
 6. **Confira os comentários:** `grep -rniE "ainda não vale|valeria|diria|de hoje|lei atual|regra atual|projeto valer|quando o projeto|enquanto o projeto" Legislacao/` não pode achar nada nas linhas que você escreveu (fora a linha `@situacao`). O servidor recusa o trabalho se achar.
 7. **Rode `lake build`** até passar sem erro, e `python3 -m unittest discover -s .github/robo -p 'teste_*.py'`.
-8. **Escreva `.resumo-pr.md`**, o texto do pull request, em português simples para quem não é da área:
+8. **Escreva `.impacto.md`, a análise de impacto**, que vai no fim do texto do pull request. Imite `.github/escritor/exemplo-impacto.md` (o PL 6.155/2026). Ela responde, com títulos em forma de pergunta:
+   - **Quanto muda para pessoas e empresas de exemplo?** Uma tabela "Antes | Com o projeto" com 4 a 8 casos concretos (uma pessoa com tal renda, uma empresa com tal lucro, uma compra de R$ 100), cada um calculado com as funções que você escreveu. **Confira cada número no Lean** antes de escrever: ponha os casos como `example : <função> … = <valor> := by native_decide` num arquivo `.impacto.lean` (com os `import` dos módulos) e rode `lake env lean .impacto.lean`. Na tabela, cite o nome da função;
+   - **Quem paga mais (ou menos), no país todo?** Use dados oficiais. Para imposto de renda de pessoa física, `.dados/irpf-faixas-2024.json` tem as declarações de 2024 por faixa de renda (Receita Federal, Grandes Números do IRPF): diga, por exemplo, "os X% que ganham até … recebem R$ Y de cada R$ 100 desses rendimentos". Para outros casos, procure dado oficial (IBGE, Receita, Banco Central, Tesouro). Quando não houver dado público que responda (por exemplo, se a empresa repassa o imposto ao preço), **diga isso com essas palavras**, sem chutar;
+   - **Quanto dinheiro, e para onde vai?** O que o governo ou o relator estimam (procure no parecer do relator e na justificação do projeto: "estimativa", "impacto", "bilhões"; diga de que versão do texto é a conta). E para onde a lei manda o dinheiro: imposto de renda e IPI são divididos com estados e cidades (`Reparticao`: de cada R$ 100, R$ 21,50 ao FPE, R$ 25,50 ao FPM, R$ 3 aos fundos regionais); contribuições como CSLL, PIS e Cofins vão para a Seguridade; CIDE e taxas podem ter destino próprio no texto;
+   - **O projeto diz como cobre o custo?** Se ele reduz imposto, a Lei de Responsabilidade Fiscal (art. 14) pede estimativa e compensação: diga se o texto traz as duas;
+   - **O que ficou de fora desta análise.**
+
+   Três vozes, sempre separadas e com o nome de quem fala: **a lei diz** (o texto e as contas do Lean), **o órgão diz** / **o relator diz** / **o autor diz** (o que eles afirmam, entre aspas quando for citação), **os dados mostram** (a conta com dado oficial, com a fonte). Não diga se o projeto é bom ou ruim, justo ou injusto. Termine com as fontes (links). Se não der para escrever a análise, escreva só uma frase dizendo por quê.
+9. **Escreva `.resumo-pr.md`**, o texto do pull request, em português simples para quem não é da área:
    - primeira linha: o título, no formato `<projeto>: <assunto em poucas palavras>`;
    - depois: em que pé está o projeto; que lei ele muda e em que arquivo; o que a lei diz hoje e o que passa a dizer, com exemplos em dinheiro ("numa compra de R$ 100…"); quando valeria; os textos oficiais lidos (com os links).
    - Separe o que a lei diz do que é conta sua. Não opine se o projeto é bom ou ruim.
 
-Só mexa em `Legislacao.lean`, `Legislacao/` e `propostas/<slug>/` (e nas pastas de trabalho `.baixa/` e `.lei-atual/`). Não mexa no README. Não use git.
+Só mexa em `Legislacao.lean`, `Legislacao/` e `propostas/<slug>/` (e nas pastas e arquivos de trabalho `.baixa/`, `.lei-atual/`, `.impacto.lean` e `.impacto.md`; `.dados/` é só para ler). Não mexa no README. Não use git.
 
 ## Quando não dá
 

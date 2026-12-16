@@ -46,7 +46,7 @@ etiqueta_valida() {
 
 # Chama o Claude com a tarefa $2 na pasta $1, sem chave nenhuma. Devolve o código de saída.
 claude_em() {
-  ( cd "$1" && timeout 60m env -u GH_TOKEN -u GITHUB_TOKEN claude -p \
+  ( cd "$1" && timeout 90m env -u GH_TOKEN -u GITHUB_TOKEN claude -p \
       --allowedTools "Read,Write,Edit,Glob,Grep,Bash(curl:*),Bash(pdftotext:*),Bash(python3:*),Bash(lake:*),Bash(ls:*),Bash(mkdir:*),Bash(cp:*),Bash(head:*),Bash(grep:*),Bash(wc:*)" \
       --disallowedTools "Bash(gh:*),Bash(git:*),Bash(ssh:*),Bash(scp:*),Bash(rm:*),Bash(sudo:*)" \
       < "$AQUI/$2" > "$AQUI/logs/claude-$3.txt" 2>&1 )
@@ -55,7 +55,7 @@ claude_em() {
 # Arquivos mudados no ramo $1 fora do permitido para o projeto $2 (vazio: tudo certo).
 fora_do_permitido() {
   (cd "$1" && git status --porcelain -uall | awk '{print $2}') \
-    | grep -vE '^\.(aviso|resumo-pr|resumo-ajuste|nao-da|corpo-pr|ajuste)\.md$|^\.diff-projeto\.patch$|^\.baixa/|^\.lei-atual/|^\.lake/' \
+    | grep -vE '^\.(aviso|resumo-pr|resumo-ajuste|nao-da|corpo-pr|ajuste)\.md$|^\.diff-projeto\.patch$|^\.baixa/|^\.lei-atual/|^\.lake/|^\.dados/|^\.impacto\.(md|lean)$' \
     | grep -vE "^(Legislacao\.lean|Legislacao/[A-Za-z0-9_/]+\.lean|propostas/$2/(autografo|publicado)\.txt|propostas/$2/proposta\.json)$"
 }
 
@@ -108,13 +108,14 @@ um() {
   if ! etiqueta_valida "$n" escrever; then echo "#$n: a etiqueta não foi posta por $DONO nem pelo radar; ignoro"; return; fi
 
   gh issue edit "$n" -R "$REPO" --remove-label escrever --add-label escrevendo >/dev/null
-  gh issue comment "$n" -R "$REPO" --body "Comecei a escrever o Lean deste projeto. Leva até uma hora." >/dev/null
+  gh issue comment "$n" -R "$REPO" --body "Comecei a escrever o Lean deste projeto. Leva até uma hora e meia." >/dev/null
 
   if [ "${PULAR_CLAUDE:-}" = 1 ] && [ -d "$w" ]; then
     echo "#$n: PULAR_CLAUDE=1, só confiro o que já está em $w"
   else
     novo_ramo "$w" origin/main
     { echo "# Aviso #$n do radar: $(jq -r .title <<<"$info")"; echo; jq -r .body <<<"$info"; } > "$w/.aviso.md"
+    cp -r "$AQUI/dados" "$w/.dados"   # dados oficiais para a análise de impacto
     echo "#$n: chamando o Claude em $w"
     claude_em "$w" tarefa.md "$n"; saida=$?
     echo "#$n: Claude terminou com $saida"
@@ -165,6 +166,7 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
     && git_robo push -q --force origin "$ramo"
   ) || { gh issue comment "$n" -R "$REPO" --body "Escrevi, mas não consegui enviar o ramo." >/dev/null; return; }
   { tail -n +2 "$w/.resumo-pr.md"; echo
+    if [ -s "$w/.impacto.md" ]; then cat "$w/.impacto.md"; echo; else echo "*Sem análise de impacto: o escritor não conseguiu fazê-la.*"; echo; fi
     [ -d "$w/.lei-atual" ] && echo "O primeiro commit põe no repositório a lei como está hoje; o segundo, a mudança do projeto." && echo
     echo "Escrito pelo Claude no servidor, a partir do aviso #$n do radar. **Confira o texto oficial antes de aprovar.**"; } > "$w/.corpo-pr.md"
   local url existente
@@ -199,7 +201,7 @@ ajustar() {
     echo "PR #$n: fechado ou sem a etiqueta ajustar"; return
   fi
   if ! etiqueta_valida "$n" ajustar; then echo "PR #$n: a etiqueta não foi posta por $DONO nem pelo robô; ignoro"; return; fi
-  gh pr comment "$n" -R "$REPO" --body "Comecei a ajustar o Lean à lei publicada. Leva até uma hora." >/dev/null
+  gh pr comment "$n" -R "$REPO" --body "Comecei a ajustar o Lean à lei publicada. Leva até uma hora e meia." >/dev/null
 
   novo_ramo "$w" "origin/$ramo"
   slug=$(git -C "$w" diff --name-only origin/main...HEAD | sed -nE 's#^propostas/([a-z0-9-]+)/proposta\.json$#\1#p' | head -1)

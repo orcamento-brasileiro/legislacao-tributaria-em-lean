@@ -19,6 +19,12 @@ Claude, rodando num servidor do mantenedor, com a assinatura dele (sem chave de 
    `proposta`, e o robô passa a acompanhar o projeto. Se algo falhar, a etiqueta vira `não deu` e
    o motivo vai num comentário.
 
+No fim do texto do pull request, o Claude escreve uma análise de impacto: quanto muda para pessoas e
+empresas de exemplo (contas conferidas no Lean), quem paga no país todo (com dados oficiais, como as
+declarações de imposto de renda por faixa de renda, que ficam em `~/work/lean-agente/dados/` no
+servidor), quanto dinheiro e para onde vai, e se o projeto diz como cobre o custo. O exemplo é
+`exemplo-impacto.md`. Ela não diz se o projeto é bom ou ruim.
+
 O projeto não ganha arquivo próprio: o Claude escreve a mudança nos arquivos das leis que ele altera
 (veja `propostas/README.md`). Se a lei de hoje ainda não está no repositório, ele a escreve primeiro,
 e o pull request sai em dois passos.
