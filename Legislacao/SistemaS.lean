@@ -1,3 +1,5 @@
+import Legislacao.Cide
+
 /-!
 # Sistema S, Incra e salário-educação: as contribuições "de terceiros" sobre a folha
 
@@ -261,5 +263,51 @@ theorem retribuicao_sesi :
     repasse retribuicao .sesi 100 = 193/2 ∧
     100000 * (sesi + senai) / 100 = 2500 ∧ 2500 * retribuicao .sesi / 100 = 175/2 := by
   native_decide
+
+/-! ## PL 6.155/2026: a Receita fica com 7% do que cobra para o Sistema S
+
+Mudança feita pelo PL 6.155/2026, art. 35, que põe o § 1º-A no art. 3º da Lei 11.457/2007. Texto
+lido em 16/12/2026: o autógrafo enviado à sanção pela Câmara em 11/12/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3214855). O que muda: "A
+partir do exercício de 2027, a retribuição de que trata o § 1º, será de sete por cento, no caso dos
+seguintes beneficiários": Sesi, Senai, Sesc, Senac, Sest, Senat, Senar e Sescoop. Sebrae, Incra e
+salário-educação ficam como estavam. A contribuição que a empresa paga não muda: muda a parte que
+chega às entidades. Começa em 1º/1/2027 (art. 40, IV): `Cide.inicioCapituloVPl6155`. -/
+
+-- @dispositivos pl-6155-2026: art35
+/-- As oito entidades do § 1º-A. -/
+def sistemaSPl6155 : Entidade → Bool
+  | .sesi | .senai | .sesc | .senac | .sest | .senat | .senar | .sescoop => true
+  | _ => false
+
+/-- Retribuição da Receita, em %, com o § 1º-A do PL 6.155/2026: 7% para as oito entidades; as
+outras como em `retribuicao`. -/
+def retribuicaoPl6155 (e : Entidade) : Rat :=
+  if sistemaSPl6155 e then 7 else retribuicao e
+
+/-- De cada R$ 100 arrecadados para o Sesi, a Receita passa a ficar com R$ 7 (eram R$ 3,50) e o Sesi
+recebe R$ 93. Na indústria com folha de R$ 100 mil, a Receita fica com R$ 175 por mês dos R$ 2.500
+de Sesi e Senai (eram R$ 87,50); a empresa continua pagando os mesmos R$ 2.500. -/
+theorem pl6155_sesi :
+    retribuicaoPl6155 .sesi = 2 * retribuicao .sesi ∧
+    repasse retribuicaoPl6155 .sesi 100 = 93 ∧
+    2500 * retribuicaoPl6155 .sesi / 100 = 175 := by native_decide
+
+/-- Sebrae, Incra e salário-educação não mudam. -/
+theorem pl6155_fora_do_sistema_s :
+    retribuicaoPl6155 .sebrae = 7/2 ∧ retribuicaoPl6155 .incra = 7/2 ∧
+    retribuicaoPl6155 .salarioEducacao = 1 := by native_decide
+-- @fim
+
+/-- **A retribuição da Receita no dia `d`:** a da Lei 11.457, art. 3º, § 1º (`retribuicao`), até o
+início da mudança do PL 6.155/2026; dali em diante, a do § 1º-A. -/
+def retribuicaoNoDia (d : Vigencia.Data) (e : Entidade) : Rat :=
+  Vigencia.desde Cide.inicioCapituloVPl6155 d (retribuicaoPl6155 e) (retribuicao e)
+
+/-- Antes do início da mudança, vale a regra anterior (3,5%). -/
+theorem pl6155_retribuicao_antes (d : Vigencia.Data) (e : Entidade)
+    (h : Vigencia.antesDe Cide.inicioCapituloVPl6155 d = true) :
+    retribuicaoNoDia d e = retribuicao e :=
+  Vigencia.desde_antesDe _ _ _ _ h
 
 end SistemaS

@@ -1,4 +1,5 @@
 import Legislacao.Simples
+import Legislacao.Cide
 
 /-!
 # IRPJ e CSLL: lucro presumido, lucro real e a saída do Simples
@@ -174,5 +175,54 @@ theorem degrau_2028 :
     csll 2028 .pagamento 100 - csll 2027 .pagamento 100 = 3 ∧
     csll 2028 .capitalizacao 100 - csll 2027 .capitalizacao 100 = 5/2 := by
   native_decide
+
+/-! ## PL 6.155/2026: a CSLL dos bancos passa a 25%
+
+Mudança feita pelo PL 6.155/2026, art. 16, no inciso II-A do art. 3º da Lei 7.689/1988. Texto lido
+em 16/12/2026: o autógrafo enviado à sanção pela Câmara em 11/12/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3214855). O que muda:
+"II-A – 25% (vinte e cinco por cento), no caso das pessoas jurídicas referidas no inciso I do § 1º
+do art. 1º da Lei Complementar nº 105, de 10 de janeiro de 2001" (os bancos). As outras alíquotas
+do art. 3º não mudam. Começa no primeiro dia do quarto mês depois do mês da publicação (art. 40, I):
+`Cide.inicioCapitulosIeIIIPl6155`. -/
+
+-- @dispositivos pl-6155-2026: art16
+/-- Alíquota da CSLL, em %, com a mudança do art. 16 do PL 6.155/2026: bancos 25%; os outros como
+em `aliquotaCsll`. -/
+def aliquotaCsllPl6155 (ano : Nat) : TipoCsll → Rat
+  | .banco => 25
+  | t => aliquotaCsll ano t
+
+/-- O banco com R$ 1 bilhão de lucro passa de R$ 200 milhões para R$ 250 milhões de CSLL: de cada
+R$ 100 de lucro, R$ 5 a mais. Somado o IRPJ (25%), de 45% para 50%. -/
+theorem pl6155_banco_um_bilhao :
+    aliquotaCsllPl6155 2027 .banco / 100 * 1000000000 = 250000000 ∧
+    aliquotaCsllPl6155 2027 .banco - aliquotaCsll 2027 .banco = 5 ∧
+    25 + aliquotaCsllPl6155 2027 .banco = 50 := by native_decide
+
+/-- Só os bancos mudam: seguradoras, instituições de pagamento, capitalização e as demais empresas
+continuam com a mesma alíquota, em qualquer ano. -/
+theorem pl6155_so_bancos (ano : Nat) (t : TipoCsll) (h : t ≠ .banco) :
+    aliquotaCsllPl6155 ano t = aliquotaCsll ano t := by
+  cases t <;> simp_all [aliquotaCsllPl6155]
+-- @fim
+
+/-- **A alíquota da CSLL no dia `d`:** a da Lei 7.689, art. 3º (`aliquotaCsll`), até o início da
+mudança do PL 6.155/2026; dali em diante, a do art. 16 do PL. -/
+def aliquotaCsllNoDia (d : Vigencia.Data) (t : TipoCsll) : Rat :=
+  Vigencia.desde Cide.inicioCapitulosIeIIIPl6155 d (aliquotaCsllPl6155 d.ano t) (aliquotaCsll d.ano t)
+
+/-- Antes do início da mudança, vale a regra anterior: o banco paga 20%. -/
+theorem pl6155_csll_antes (d : Vigencia.Data) (t : TipoCsll)
+    (h : Vigencia.antesDe Cide.inicioCapitulosIeIIIPl6155 d = true) :
+    aliquotaCsllNoDia d t = aliquotaCsll d.ano t :=
+  Vigencia.desde_antesDe _ _ _ _ h
+
+/-- Se a lei sair em 20/12/2026, a CSLL do banco é 20% em 31/3/2027 e 25% em 1º/4/2027. -/
+theorem pl6155_csll_exemplo_datas :
+    Vigencia.desde (some (Vigencia.quartoMesApos ⟨2026, 12, 20⟩)) ⟨2027, 3, 31⟩
+      (aliquotaCsllPl6155 2027 .banco) (aliquotaCsll 2027 .banco) = 20 ∧
+    Vigencia.desde (some (Vigencia.quartoMesApos ⟨2026, 12, 20⟩)) ⟨2027, 4, 1⟩
+      (aliquotaCsllPl6155 2027 .banco) (aliquotaCsll 2027 .banco) = 25 := by native_decide
 
 end LucroEmpresas

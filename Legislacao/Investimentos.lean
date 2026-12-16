@@ -1,4 +1,5 @@
 import Legislacao.Patrimonio
+import Legislacao.Cide
 
 /-!
 # Imposto de renda sobre aplicações, ações e venda de bens
@@ -113,5 +114,70 @@ def irTitulo (t : Titulo) (dias : Nat) (rend : Rat) : Rat :=
 theorem lci_isenta :
     irTitulo .cdb 365 1000 = 175 ∧ irTitulo .lci 365 1000 = 0 ∧ irTitulo .lca 365 1000 = 0 := by
   native_decide
+
+/-! ## PL 6.155/2026: 5% de imposto de renda em LCI, LCA, CRI, CRA e LIG novas
+
+Mudança feita pelo PL 6.155/2026, arts. 36 a 38. Texto lido em 16/12/2026: o autógrafo enviado à
+sanção pela Câmara em 11/12/2026
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3214855). O que muda:
+
+- art. 36: "Os rendimentos dos seguintes títulos e valores mobiliários auferidos por pessoas físicas
+  ficam sujeitos ao Imposto de Renda Retido na Fonte - IRRF à alíquota de 5%": LCI, CRI, LCA, CRA e
+  LIG. O parágrafo único põe os mesmos 5%, de forma definitiva, nos rendimentos desses títulos dentro
+  dos fundos imobiliários e Fiagro (não está na conta abaixo);
+- art. 37: o art. 3º da Lei 11.033 deixa no inciso II só as letras hipotecárias e no IV só CDA, WA e
+  CDCA, que continuam isentos;
+- art. 38: nada disso se aplica aos títulos "emitidos e integralizados até 31 de dezembro de 2026",
+  que continuam com as regras de antes, "inclusive se alienados posteriormente em mercado
+  secundário".
+
+Começa em 1º/1/2027 (art. 40, IV): `Cide.inicioCapituloVPl6155`. -/
+
+-- @dispositivos pl-6155-2026: art36 art36.I art36.II art36.III art36.IV art37 art38
+/-- Os cinco títulos do art. 36. -/
+def tituloPl6155 : Titulo → Bool
+  | .lci | .cri | .lca | .cra | .lig => true
+  | _ => false
+
+/-- **Nossa leitura** (não é fato) dos arts. 36 a 38: um título dos cinco emitido (e integralizado)
+depois de 31/12/2026 paga 5% do rendimento; os emitidos até essa data e os outros títulos ficam como
+em `irTitulo`. `emissao` é o dia em que o título foi emitido e integralizado. -/
+def irTituloPl6155 (emissao : Vigencia.Data) (t : Titulo) (dias : Nat) (rend : Rat) : Rat :=
+  if tituloPl6155 t && !Vigencia.ateh emissao ⟨2026, 12, 31⟩ then 5/100 * rend
+  else irTitulo t dias rend
+
+/-- R$ 1.000 de rendimento numa LCI emitida em 2027: R$ 50 de imposto (no CDB, em um ano, R$ 175).
+A mesma LCI emitida em 2026 continua sem imposto. A letra hipotecária continua isenta. -/
+theorem pl6155_lci_cinco :
+    irTituloPl6155 ⟨2027, 3, 1⟩ .lci 365 1000 = 50 ∧
+    irTituloPl6155 ⟨2027, 3, 1⟩ .lca 365 1000 = 50 ∧
+    irTituloPl6155 ⟨2027, 3, 1⟩ .cdb 365 1000 = 175 ∧
+    irTituloPl6155 ⟨2026, 12, 31⟩ .lci 365 1000 = 0 ∧
+    irTituloPl6155 ⟨2027, 3, 1⟩ .letraHipotecaria 365 1000 = 0 := by native_decide
+
+/-- Para os cinco títulos novos, 5% de qualquer rendimento, qualquer que seja o prazo. -/
+theorem pl6155_sempre_cinco (emissao : Vigencia.Data) (t : Titulo) (dias : Nat) (rend : Rat)
+    (ht : tituloPl6155 t = true) (he : Vigencia.ateh emissao ⟨2026, 12, 31⟩ = false) :
+    irTituloPl6155 emissao t dias rend = 5/100 * rend := by
+  simp [irTituloPl6155, ht, he]
+
+/-- Título emitido até 31/12/2026: fica com a regra de antes (art. 38). -/
+theorem pl6155_estoque (emissao : Vigencia.Data) (t : Titulo) (dias : Nat) (rend : Rat)
+    (he : Vigencia.ateh emissao ⟨2026, 12, 31⟩ = true) :
+    irTituloPl6155 emissao t dias rend = irTitulo t dias rend := by
+  simp [irTituloPl6155, he]
+-- @fim
+
+/-- **O imposto de um título no dia `d` do rendimento:** a regra da Lei 11.033, art. 3º, e da
+Lei 13.097, art. 90 (`irTitulo`), até o início da mudança do PL 6.155/2026; dali em diante, a dos
+arts. 36 a 38. -/
+def irTituloNoDia (d emissao : Vigencia.Data) (t : Titulo) (dias : Nat) (rend : Rat) : Rat :=
+  Vigencia.desde Cide.inicioCapituloVPl6155 d (irTituloPl6155 emissao t dias rend) (irTitulo t dias rend)
+
+/-- Antes do início da mudança, vale a regra anterior: LCI e LCA sem imposto. -/
+theorem pl6155_titulo_antes (d emissao : Vigencia.Data) (t : Titulo) (dias : Nat) (rend : Rat)
+    (h : Vigencia.antesDe Cide.inicioCapituloVPl6155 d = true) :
+    irTituloNoDia d emissao t dias rend = irTitulo t dias rend :=
+  Vigencia.desde_antesDe _ _ _ _ h
 
 end Investimentos
