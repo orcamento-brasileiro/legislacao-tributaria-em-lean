@@ -4,7 +4,7 @@ O aviso do radar está em `.aviso.md` (o número do projeto, o resumo, o que aco
 
 ## A ideia: o projeto muda a lei que já existe
 
-Um projeto de lei não ganha arquivo próprio. Ele é uma mudança nos arquivos das leis que ele altera, como num programa: o pull request mostra exatamente o que muda na lei. A regra de hoje **não é apagada**: ela continua valendo para os dias antes de a lei nova começar. A regra nova entra ao lado, e uma função "no dia" escolhe entre as duas com `Vigencia.desde` (leia `Legislacao/Vigencia.lean`).
+Um projeto de lei não ganha arquivo próprio. Ele é uma mudança nos arquivos das leis que ele altera, como num programa: o pull request mostra exatamente o que muda na lei. A regra anterior **não é apagada**: ela continua valendo para os dias antes de a lei nova começar. A regra nova entra ao lado, e uma função "no dia" escolhe entre as duas com `Vigencia.desde` (leia `Legislacao/Vigencia.lean`).
 
 Antes de começar, leia `propostas/README.md` (como o robô acompanha o projeto) e os módulos de `Legislacao/` que tratam da lei que o projeto muda (procure com `grep -rl "14.260" Legislacao/`, pelo número da lei, e pelo assunto).
 
@@ -30,8 +30,9 @@ Antes de começar, leia `propostas/README.md` (como o robô acompanha o projeto)
    ```lean
    /-! ## PEC 26/2026: o IPI fica nos produtos do Imposto Seletivo até o IS começar
 
-   **Projeto de emenda à Constituição, ainda não vale.** Texto lido em 15/12/2026: <qual, com o link>.
-   O que o projeto muda: <citações curtas do texto, com o artigo>. -/
+   Mudança feita pela PEC 26/2026 no ADCT, art. 126, III, e no novo art. 126-A. Texto lido em
+   15/12/2026: <qual, com o link>. O que muda: <citações curtas do texto, com o artigo>.
+   Começa na data da publicação (art. 9º): `inicioPec26`. -/
 
    def situacaoPec26 : String := "projeto: aprovado na Câmara em 11/12/2026" -- @situacao pec-26-2026
    /-- Art. 9º: vale na data da publicação. -/
@@ -42,16 +43,18 @@ Antes de começar, leia `propostas/README.md` (como o robô acompanha o projeto)
    def aliquota2027Pec26 (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Rat := ...
    -- @fim
 
-   /-- **O IPI no dia `d`:** a regra de hoje até a PEC 26 valer; dali em diante, a da PEC. -/
+   /-- **O IPI no dia `d`:** a regra anterior (`aliquota2027`) até o início da mudança da PEC 26/2026;
+   dali em diante, a da PEC. -/
    def aliquotaNoDia (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Rat :=
      Vigencia.desde inicioPec26 d (aliquota2027Pec26 efeitoIs d p) (aliquota2027 p)
    ```
 
    Regras:
+   - **escreva os comentários como eles vão ficar depois do merge.** Quando o pull request é juntado, o texto vira a lei do repositório; o comentário não pode ficar falso. Nada de "projeto", "ainda não vale", "valeria", "hoje" ou "atual" nos comentários do Lean: diga "a regra anterior" (com a lei de onde ela vem) e "a mudança feita pela PEC 26/2026" (o número do projeto continua certo depois). Em que pé está o projeto só aparece em dois lugares: na linha `@situacao` (o robô atualiza) e no texto do pull request;
    - as marcas levam o slug do projeto: `-- @situacao <slug>` e `-- @publicacao <slug>` uma vez cada (num dos módulos), e cada bloco `-- @dispositivos <slug>: <rótulos>` / `-- @fim` diz de que dispositivos do projeto aquele trecho depende. Para ver os rótulos que existem, rode `python3 -c "import sys; sys.path.insert(0,'.github/robo'); import texto; print(list(texto.todos(open('propostas/<slug>/autografo.txt').read())))"` e use só esses;
    - se o artigo de vigência disser "a partir do … mês subsequente ao da publicação", faça a conta com `Vigencia` a partir de `inicio…`;
    - não apague nem mude a regra de hoje, e não quebre teoremas que já existem; se uma função de hoje já tem a forma "no dia", troque o corpo dela por `Vigencia.desde inicio… d (nova) (antiga)`;
-   - teoremas com exemplos em reais, que alguém sem saber Lean consiga conferir contra o texto ("de cada R$ 100 …"), um teorema dizendo que antes da publicação vale a regra de hoje, e nomes começando pelo projeto (`pec26_…`). Use `native_decide`, `decide`, `grind`, `simp` ou `omega`. Nada de `sorry`, `admit` ou axioma novo;
+   - teoremas com exemplos em reais, que alguém sem saber Lean consiga conferir contra o texto ("de cada R$ 100 …"), um teorema dizendo que antes do início vale a regra anterior (com hipótese `Vigencia.antesDe inicio… d = true` e prova por `Vigencia.desde_antesDe`, que continua certo depois de a data ser preenchida), e nomes começando pelo projeto (`pec26_…`). Use `native_decide`, `decide`, `grind`, `simp` ou `omega`. Nada de `sorry`, `admit` ou axioma novo;
    - separe o que o texto diz do que é leitura sua ("**Nossa leitura** (não é fato)").
 6. **Rode `lake build`** até passar sem erro, e `python3 -m unittest discover -s .github/robo -p 'teste_*.py'`.
 7. **Escreva `.resumo-pr.md`**, o texto do pull request, em português simples para quem não é da área:

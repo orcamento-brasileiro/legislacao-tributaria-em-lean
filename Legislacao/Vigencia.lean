@@ -70,4 +70,18 @@ theorem desde_antes {α : Type} (i d : Data) (nova antiga : α) (h : ateh i d = 
     desde (some i) d nova antiga = antiga := by
   simp [desde, h]
 
+/-- O dia `d` vem antes do início da lei nova (ou a lei nova ainda não tem data). -/
+def antesDe (inicio : Option Data) (d : Data) : Bool :=
+  match inicio with
+  | none => true
+  | some i => !(ateh i d)
+
+/-- Antes do início da lei nova, vale a regra anterior. Vale antes e depois de a lei sair: é o que
+garante que a mudança não mexe nas contas dos dias de antes. -/
+theorem desde_antesDe {α : Type} (inicio : Option Data) (d : Data) (nova antiga : α)
+    (h : antesDe inicio d = true) : desde inicio d nova antiga = antiga := by
+  cases inicio with
+  | none => rfl
+  | some i => simp_all [antesDe, desde]
+
 end Vigencia
