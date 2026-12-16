@@ -59,12 +59,22 @@ fora_do_permitido() {
     | grep -vE "^(Legislacao\.lean|Legislacao/[A-Za-z0-9_/]+\.lean|propostas/$2/(autografo|publicado)\.txt|propostas/$2/proposta\.json)$"
 }
 
+# Frases que ficam falsas depois de o pull request ser juntado (a lei sai e o comentário fica).
+FRASES_VELHAS='ainda não vale|valeria|diria|de hoje|lei atual|regra atual|projeto valer|quando o projeto|enquanto o projeto'
+
 # Confere o Lean e o manifesto do projeto $2 na pasta $1. Imprime o motivo se algo falhar.
 conferir() {
   local w=$1 slug=$2 fora erros
   fora=$(fora_do_permitido "$w" "$slug")
   if [ -n "$fora" ]; then echo "O Claude mexeu em arquivos que não devia: $fora"; return; fi
   if grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then echo "Ficou um sorry, admit ou axiom no Lean."; return; fi
+  local velhas
+  git -C "$w" add -N Legislacao   # arquivos novos também entram na comparação
+  velhas=$(git -C "$w" diff origin/main -- Legislacao | grep '^+' | grep -v '@situacao' \
+    | grep -iE "$FRASES_VELHAS" | head -5)
+  if [ -n "$velhas" ]; then
+    printf 'Ficaram comentários que deixam de ser verdade depois do merge:\n\n```\n%s\n```\n' "$velhas"; return
+  fi
   if ! erros=$(python3 -I "$AQUI/conferir_manifesto.py" "$w" "$slug"); then
     printf 'O proposta.json ou as marcas vieram erradas:\n\n%s\n' "$erros"; return
   fi
@@ -141,7 +151,7 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
   nome=$(jq -r .nome "$w/propostas/$slug/proposta.json")
   ramo="proposta/$slug"
   (
-    cd "$w" && git switch -q -c "$ramo" || exit 1
+    cd "$w" && git switch -q -C "$ramo" || exit 1
     if [ -d .lei-atual ]; then
       # Primeiro passo: a lei como está hoje. Segundo: a mudança do projeto.
       mkdir -p .final && (cd .lei-atual && find . -type f) | while read -r f; do
