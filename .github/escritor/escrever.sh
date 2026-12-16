@@ -175,7 +175,10 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
     # Refeito: o mesmo pull request, com o texto novo; a marca de estado do robô (votações já
     # comentadas, situação) continua, para ele não repetir os comentários.
     gh pr view "$existente" -R "$REPO" --json body -q .body | grep -o '<!-- estado do robô: .* -->' >> "$w/.corpo-pr.md"
-    gh pr edit "$existente" -R "$REPO" --title "$titulo" --body-file "$w/.corpo-pr.md" >/dev/null
+    # pela API: o "gh pr edit" desta versão falha (aviso dos Projects clássicos) e não muda nada
+    jq -n --arg t "$titulo" --rawfile b "$w/.corpo-pr.md" '{title: $t, body: $b}' \
+      | gh api -X PATCH "repos/$REPO/pulls/$existente" --input - >/dev/null \
+      || { gh issue comment "$n" -R "$REPO" --body "Refiz, mas não consegui trocar o texto do pull request #$existente." >/dev/null; return; }
     gh pr comment "$existente" -R "$REPO" --body "Refiz este pull request a partir do aviso #$n." >/dev/null
     url=$(gh pr view "$existente" -R "$REPO" --json url -q .url)
   else
@@ -220,7 +223,7 @@ ajustar() {
   fi
   if [ -n "$motivo" ]; then
     gh pr comment "$n" -R "$REPO" --body "Não consegui ajustar: $motivo" >/dev/null
-    gh pr edit "$n" -R "$REPO" --remove-label ajustar >/dev/null
+    gh api -X DELETE "repos/$REPO/issues/$n/labels/ajustar" >/dev/null
     echo "PR #$n: não deu"; return
   fi
   python3 -I - "$w/propostas/$slug/proposta.json" <<'PY'
@@ -232,7 +235,7 @@ PY
     && git_robo commit -q -m "Ajusta o Lean à lei publicada" -m "Escrito pelo Claude no servidor." \
     && git_robo push -q origin "HEAD:$ramo" ) || { gh pr comment "$n" -R "$REPO" --body "Ajustei, mas não consegui enviar." >/dev/null; return; }
   gh pr comment "$n" -R "$REPO" --body-file "$w/.resumo-ajuste.md" >/dev/null
-  gh pr edit "$n" -R "$REPO" --remove-label ajustar >/dev/null
+  gh api -X DELETE "repos/$REPO/issues/$n/labels/ajustar" >/dev/null
   echo "PR #$n: ajustado"
   git -C "$AQUI/repo" worktree remove --force "$w"
 }
