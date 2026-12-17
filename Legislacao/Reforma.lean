@@ -1,3 +1,5 @@
+import Legislacao.Vigencia
+
 /-!
 # A reforma tributária: IBS e CBS
 
@@ -357,5 +359,90 @@ theorem art51_tudo_imune (tipo : Imune) (credito v : Rat) (hv : v ≠ 0)
   simp only [anulado, anuladoCom, h, Bool.false_eq_true, ite_false]
   have : v / v = 1 := by grind
   rw [this]; grind
+
+/-! ## PLP 45/2026: as entidades beneficentes mantêm os créditos das compras
+
+Mudança feita pelo PLP 45/2026 na LC 214/2025, art. 51, § 2º, que ganha o inciso III. Texto lido em
+17/12/2026: o art. 1º na forma da subemenda do Parecer nº 301/2026-PLEN/SF, com que o Plenário do
+Senado aprovou o PLP em 16/12/2026, e o art. 2º do texto apresentado
+(legis.senado.leg.br/sdleg-getter/dadosabertos/documento/3ae7ecb8-99cb-4f8a-bae3-1ad54854b51a).
+
+O que muda (art. 1º): a anulação do caput e do § 1º também não se aplica às "III – operações
+realizadas por: a) organizações assistenciais e beneficentes de que trata o inciso II do § 2º do
+art. 9º desta Lei Complementar; e b) instituições de educação, de saúde e de assistência social, sem
+fins lucrativos, que atendam ao disposto no § 3º do art. 9º desta Lei Complementar". Os templos e as
+entidades religiosas, os partidos e os sindicatos continuam perdendo os créditos.
+
+Começa na data da publicação (art. 2º): `inicioPlp45`. -/
+
+def situacaoPlp45 : String := "projeto: aprovado no Senado em 16/12/2026; vai à Câmara" -- @situacao plp-45-2026
+/-- Art. 2º: vale na data da publicação. -/
+def inicioPlp45 : Option Vigencia.Data := none -- @publicacao plp-45-2026
+
+-- @dispositivos plp-45-2026: art1
+/-- O § 2º do art. 51 com o inciso III da mudança feita pelo PLP 45/2026: além das exportações e
+dos livros, rádio e TV abertos, as organizações assistenciais religiosas (alínea a) e as
+instituições sem fins lucrativos do art. 9º, III e § 3º (alínea b) mantêm os créditos.
+**Nossa leitura** (não é fato): a alínea b, ao citar o § 3º do art. 9º, alcança as mesmas
+instituições de educação e de assistência social do art. 9º, III, contando entre elas as de saúde;
+os partidos e sindicatos, que também estão no inciso III do art. 9º, não entram, porque a alínea
+não os nomeia. -/
+def mantemCreditosPlp45 : Imune → Bool
+  | .exportacao => true
+  | .livrosOuRadiodifusao => true
+  | .assistencialReligiosa => true
+  | .educacaoAssistencia => true
+  | _ => false
+
+/-- O crédito perdido pela regra do art. 51 com a mudança feita pelo PLP 45/2026. -/
+def anuladoPlp45 (tipo : Imune) (credito imunes total : Rat) : Rat :=
+  anuladoCom mantemCreditosPlp45 tipo credito imunes total
+
+def custoCompraPlp45 (tipo : Imune) (t preco imunes total : Rat) : Rat :=
+  custoCompraCom mantemCreditosPlp45 tipo t preco imunes total
+
+/-- Com IBS e CBS de 28% (número de exemplo), numa compra de R$ 100 por uma escola ou um hospital
+filantrópico que só tem vendas imunes: pela regra anterior, perde os R$ 28 de crédito e a compra
+custa R$ 128; com a mudança, recupera os R$ 28 e a compra custa R$ 100. Para a creche mantida por
+uma igreja (organização assistencial religiosa), a mesma coisa. -/
+theorem plp45_filantropica :
+    custoCompra .educacaoAssistencia (28/100) 100 1000 1000 = 128 ∧
+    custoCompraPlp45 .educacaoAssistencia (28/100) 100 1000 1000 = 100 ∧
+    custoCompra .assistencialReligiosa (28/100) 100 1000 1000 = 128 ∧
+    custoCompraPlp45 .assistencialReligiosa (28/100) 100 1000 1000 = 100 := by
+  native_decide
+
+/-- Para o templo, o partido, o sindicato e o governo, nada muda: a compra de R$ 100 continua
+custando R$ 128. -/
+theorem plp45_fora :
+    custoCompraPlp45 .templo (28/100) 100 1000 1000 = 128 ∧
+    custoCompraPlp45 .partidoOuSindicato (28/100) 100 1000 1000 = 128 ∧
+    custoCompraPlp45 .governo (28/100) 100 1000 1000 = 128 := by
+  native_decide
+
+/-- A instituição sem fins lucrativos não perde nenhum crédito, qualquer que seja a parte imune
+das vendas. -/
+theorem plp45_nada_anulado (credito imunes total : Rat) :
+    anuladoPlp45 .educacaoAssistencia credito imunes total = 0 ∧
+    anuladoPlp45 .assistencialReligiosa credito imunes total = 0 := by
+  simp [anuladoPlp45, anuladoCom, mantemCreditosPlp45]
+
+/-- A mudança só acrescenta exceções: quem já mantinha os créditos pela regra anterior continua
+mantendo. -/
+theorem plp45_so_acrescenta (tipo : Imune) (h : mantemCreditos tipo = true) :
+    mantemCreditosPlp45 tipo = true := by
+  cases tipo <;> simp_all [mantemCreditos, mantemCreditosPlp45]
+-- @fim
+
+/-- **O crédito perdido no dia `d`:** a regra anterior (`anulado`, art. 51 na redação original da
+LC 214) até o início da mudança feita pelo PLP 45/2026; dali em diante, a do PLP. -/
+def anuladoNoDia (d : Vigencia.Data) (tipo : Imune) (credito imunes total : Rat) : Rat :=
+  Vigencia.desde inicioPlp45 d (anuladoPlp45 tipo credito imunes total) (anulado tipo credito imunes total)
+
+/-- Antes do início da mudança feita pelo PLP 45/2026, vale a regra anterior. -/
+theorem plp45_antes (d : Vigencia.Data) (tipo : Imune) (credito imunes total : Rat)
+    (h : Vigencia.antesDe inicioPlp45 d = true) :
+    anuladoNoDia d tipo credito imunes total = anulado tipo credito imunes total :=
+  Vigencia.desde_antesDe _ _ _ _ h
 
 end Reforma
