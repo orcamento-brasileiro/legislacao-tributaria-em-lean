@@ -1,0 +1,11 @@
+{
+  "nome": "PLP 45/2026",
+  "tipo": "lcp",
+  "senado": {"sigla": "PLP", "numero": 45, "ano": 2026},
+  "ementa": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para autorizar a manutenção de créditos da Contribuição Social sobre Bens e Serviços e do Imposto sobre Bens e Serviços pelas entidades beneficentes sem fins lucrativos, que prestam serviço nas áreas de assistência social, de saúde e de educação.",
+  "desde": "2026-12-17",
+  "textoEnviado": "propostas/plp-45-2026/autografo.txt",
+  "fonteTexto": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/3ae7ecb8-99cb-4f8a-bae3-1ad54854b51a",
+  "modulos": ["Legislacao/Reforma.lean"],
+  "juntarSozinho": true
+}
