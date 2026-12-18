@@ -1,4 +1,5 @@
 import Legislacao.Reforma
+import Legislacao.Vigencia
 
 /-!
 # Os anexos da LC 214/2025: o que paga menos IBS e CBS
@@ -588,5 +589,172 @@ theorem firewall :
     regimeSoberania false false false = .cheio ∧
     regimeSoberania false true true = .reducao60 ∧
     regimeSoberania false true false = .cheio := by native_decide
+
+/-! ## PLP 342/2026: o imposto da venda do agro *in natura* pode ficar para a etapa seguinte
+
+Mudança feita pelo PLP 342/2026 no art. 138 da LC 214/2025, que ganha os §§ 11, 12 e 13. Texto
+lido em 18/12/2026: o projeto do Senador Jayme Campos, no Senado
+(https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/a3b131d5-b9ae-46a0-b284-b9777791e815),
+e a LC 214 compilada do Planalto (arts. 49, 51, 137 e 138).
+
+**A regra anterior** (LC 214, art. 138, § 2º): o recolhimento fica "diferido" (adiado para a
+etapa seguinte) só nas vendas dos insumos do Anexo IX. Quem vende produto *in natura* do art. 137
+recolhe o imposto (com 60% de redução) e quem compra credita esse valor.
+
+**A mudança feita pelo PLP 342/2026** (art. 2º):
+- § 11: "Por opção do fornecedor, aplica-se o diferimento de que trata o § 2º deste artigo às
+  operações com os produtos agropecuários, aquícolas, pesqueiros, florestais e extrativistas
+  vegetais in natura de que trata o art. 137 desta Lei Complementar realizadas entre contribuintes
+  sujeitos ao regime regular do IBS e da CBS, observado, no que couber, o disposto nos §§ 5º a 8º";
+- § 12: o diferimento "não acarreta estorno nem anulação dos créditos" do fornecedor;
+- § 13: a opção "poderá ser exercida a cada operação e será indicada no documento fiscal
+  eletrônico".
+
+Começa na data da publicação (art. 3º): `inicioPlp342`.
+
+O que já estava na LC 214 e entra na conta: quem compra com diferimento não credita (art. 49); o
+imposto adiado é recolhido por quem faz a operação que encerra o diferimento (art. 138, § 6º);
+se essa operação é tributada, segue a regra da operação tributada (§ 7º); se é sem imposto mas
+mantém os créditos, como a exportação (art. 51, § 2º, I) e a alíquota zero (art. 52), fica
+dispensado o recolhimento (§ 8º). -/
+
+def situacaoPlp342 : String := "projeto: aprovado no Senado em 17/12/2026, vai à Câmara" -- @situacao plp-342-2026
+/-- Art. 3º: vale na data da publicação. -/
+def inicioPlp342 : Option Vigencia.Data := none -- @publicacao plp-342-2026
+
+/-- O que o comprador faz com o produto depois. -/
+inductive SaidaComprador where
+  /-- Vende com imposto; `imposto` é o IBS + CBS da nota dessa venda. -/
+  | tributada (imposto : Rat)
+  /-- Exporta, ou vende com alíquota zero: não cobra imposto e mantém os créditos. -/
+  | exportacaoOuZero
+  deriving Repr
+
+def debitoSaida : SaidaComprador → Rat
+  | .tributada x => x
+  | .exportacaoOuZero => 0
+
+/-- Uma venda de produto agro do produtor para outra empresa. -/
+structure VendaAgro where
+  /-- O que o produto passou desde a colheita (art. 137, § 1º). -/
+  processos : List Processo
+  /-- O preço sem imposto. -/
+  preco : Rat
+  /-- O IBS + CBS que o produtor pagou nas compras ligadas a essa venda (os créditos dele). -/
+  creditosProdutor : Rat
+  /-- O produtor está no regime regular do IBS e da CBS. -/
+  produtorRegular : Bool
+  /-- O comprador está no regime regular. -/
+  compradorRegular : Bool
+  /-- O produtor marcou o diferimento na nota (§ 13). -/
+  opcao : Bool
+  saida : SaidaComprador
+
+/-- O IBS + CBS da nota do produtor: 60% de redução se o produto é *in natura* (art. 137). -/
+def impostoNota (t : Rat) (v : VendaAgro) : Rat := imposto t (regimeArt137 v.processos) v.preco
+
+/-! ### A regra anterior: o produtor recolhe, o comprador credita
+
+Valores negativos são crédito que sobra e volta ao contribuinte (compensação ou ressarcimento;
+LC 214, art. 39). -/
+
+/-- O produtor recolhe o imposto da nota menos os créditos dele. -/
+def recolheProdutor (t : Rat) (v : VendaAgro) : Rat := impostoNota t v - v.creditosProdutor
+
+/-- O comprador recolhe o imposto da sua venda menos o crédito da nota do produtor. -/
+def recolheComprador (t : Rat) (v : VendaAgro) : Rat := debitoSaida v.saida - impostoNota t v
+
+-- @dispositivos plp-342-2026: art2
+/-- § 11: o diferimento vale se o produto é *in natura*, os dois estão no regime regular e o
+produtor optou nessa nota (§ 13). O produtor rural não contribuinte fica fora. -/
+def cabeDiferimentoPlp342 (v : VendaAgro) : Bool :=
+  inNatura v.processos && v.produtorRegular && v.compradorRegular && v.opcao
+
+/-- § 12: com o diferimento, o produtor não recolhe nada e fica com os créditos dele. -/
+def recolheProdutorDiferido (_t : Rat) (v : VendaAgro) : Rat := -v.creditosProdutor
+
+/-- **Nossa leitura** (não é fato) dos §§ 6º a 8º aplicados pelo § 11, a mesma do relator (Sen.
+Wellington Fagundes, Parecer 318/2026-PLEN): quem compra não credita a nota diferida (art. 49) e
+recolhe o imposto inteiro da sua venda; na exportação e na alíquota zero, o imposto adiado é
+dispensado (§ 8º). -/
+def recolheCompradorDiferido (_t : Rat) (v : VendaAgro) : Rat := debitoSaida v.saida
+-- @fim
+
+-- @dispositivos plp-342-2026: art2 art3
+/-- A venda tem o imposto adiado no dia `d`: antes do início da mudança do PLP 342/2026, nunca
+(a regra anterior só adia os insumos do Anexo IX); dali em diante, pelo § 11. -/
+def diferidoNoDia (d : Vigencia.Data) (v : VendaAgro) : Bool :=
+  Vigencia.desde inicioPlp342 d (cabeDiferimentoPlp342 v) false
+
+/-- **O que o produtor recolhe no dia `d`.** -/
+def recolheProdutorNoDia (t : Rat) (d : Vigencia.Data) (v : VendaAgro) : Rat :=
+  if diferidoNoDia d v then recolheProdutorDiferido t v else recolheProdutor t v
+
+/-- **O que o comprador recolhe no dia `d`.** -/
+def recolheCompradorNoDia (t : Rat) (d : Vigencia.Data) (v : VendaAgro) : Rat :=
+  if diferidoNoDia d v then recolheCompradorDiferido t v else recolheComprador t v
+-- @fim
+
+/-- Antes do início da mudança do PLP 342/2026, vale a regra anterior: o produtor recolhe e o
+comprador credita. -/
+theorem plp342_antes_regra_anterior (t : Rat) (d : Vigencia.Data) (v : VendaAgro)
+    (h : Vigencia.antesDe inicioPlp342 d = true) :
+    recolheProdutorNoDia t d v = recolheProdutor t v ∧
+      recolheCompradorNoDia t d v = recolheComprador t v := by
+  have : diferidoNoDia d v = false := Vigencia.desde_antesDe inicioPlp342 d _ false h
+  simp [recolheProdutorNoDia, recolheCompradorNoDia, this]
+
+/-- **O total não muda.** Com ou sem diferimento, o produtor e o comprador juntos recolhem o mesmo:
+o imposto da venda do comprador menos os créditos do produtor. Muda só quem recolhe e quando. -/
+theorem plp342_mesmo_total (t : Rat) (v : VendaAgro) :
+    recolheProdutorDiferido t v + recolheCompradorDiferido t v =
+      recolheProdutor t v + recolheComprador t v := by
+  simp only [recolheProdutorDiferido, recolheCompradorDiferido, recolheProdutor,
+    recolheComprador]
+  grind
+
+/-- **Tora de eucalipto para uma fábrica de móveis** (alíquota ilustrativa de 28%). O produtor
+vende R$ 1.000 de tora (só cortada e seca), com R$ 30 de créditos das compras dele; a fábrica vende
+os móveis por R$ 3.000 (R$ 840 de imposto). Pela regra anterior, o produtor recolhe R$ 82 (R$ 112 da
+nota menos R$ 30) e a fábrica R$ 728 (R$ 840 menos R$ 112). Com o diferimento, o produtor fica com
+R$ 30 de crédito a receber e a fábrica recolhe R$ 840. Nos dois casos, R$ 810. -/
+def toraParaMoveis (opcao : Bool) : VendaAgro :=
+  ⟨[.secagem], 1000, 30, true, true, opcao, .tributada 840⟩
+
+theorem plp342_tora_para_moveis :
+    recolheProdutor (28/100) (toraParaMoveis true) = 82 ∧
+    recolheComprador (28/100) (toraParaMoveis true) = 728 ∧
+    recolheProdutorDiferido (28/100) (toraParaMoveis true) = -30 ∧
+    recolheCompradorDiferido (28/100) (toraParaMoveis true) = 840 := by native_decide
+
+/-- **Soja para exportar.** O produtor vende R$ 1.000 de soja debulhada e seca a uma exportadora,
+com R$ 30 de créditos. Pela regra anterior, o produtor recolhe R$ 82 e a exportadora fica com
+R$ 112 de crédito para receber de volta (até 180 dias, art. 39). Com o diferimento, o produtor fica
+com R$ 30 de crédito e a exportadora não recolhe nem tem nada a receber (§ 8º). Nos dois casos o
+governo, no fim, devolve R$ 30. -/
+def sojaExportada (opcao : Bool) : VendaAgro :=
+  ⟨[.debulha, .secagem], 1000, 30, true, true, opcao, .exportacaoOuZero⟩
+
+theorem plp342_soja_exportada :
+    recolheProdutor (28/100) (sojaExportada true) = 82 ∧
+    recolheComprador (28/100) (sojaExportada true) = -112 ∧
+    recolheProdutorDiferido (28/100) (sojaExportada true) = -30 ∧
+    recolheCompradorDiferido (28/100) (sojaExportada true) = 0 := by native_decide
+
+/-- **De cada R$ 100 de produto *in natura* vendido para exportar**, o governo deixa de receber
+R$ 11,20 do produtor (28% com 60% de redução) e de devolver os mesmos R$ 11,20 à exportadora. -/
+theorem plp342_de_cada_100 :
+    impostoNota (28/100) ⟨[.secagem], 100, 0, true, true, true, .exportacaoOuZero⟩ = 56/5 ∧
+    recolheComprador (28/100) ⟨[.secagem], 100, 0, true, true, true, .exportacaoOuZero⟩ = -56/5 ∧
+    recolheCompradorDiferido (28/100) ⟨[.secagem], 100, 0, true, true, true, .exportacaoOuZero⟩ = 0 := by
+  native_decide
+
+/-- **Quem fica fora do § 11:** produto que deixou de ser *in natura* (filé de peixe), venda de
+produtor rural fora do regime regular, e nota em que o produtor não optou. -/
+theorem plp342_fora :
+    cabeDiferimentoPlp342 ⟨[.resfriamento, .corte], 1000, 0, true, true, true, .tributada 0⟩ = false ∧
+    cabeDiferimentoPlp342 ⟨[.secagem], 1000, 0, false, true, true, .tributada 0⟩ = false ∧
+    cabeDiferimentoPlp342 (sojaExportada false) = false ∧
+    cabeDiferimentoPlp342 (sojaExportada true) = true := by native_decide
 
 end AnexosLc214

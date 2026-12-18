@@ -1,0 +1,11 @@
+{
+  "nome": "PLP 342/2026",
+  "tipo": "lcp",
+  "senado": {"sigla": "PLP", "numero": 342, "ano": 2026},
+  "ementa": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para estender o diferimento do Imposto sobre Bens e Serviços (IBS) e da Contribuição Social sobre Bens e Serviços (CBS) às operações com produtos agropecuários, aquícolas, pesqueiros, florestais e extrativistas vegetais in natura e para aperfeiçoar o regime específico das sociedades cooperativas, e a Lei nº 9.249, de 26 de dezembro de 1995, para dispor sobre a tributação das aplicações financeiras das sociedades cooperativas.",
+  "desde": "2026-12-18",
+  "textoEnviado": "propostas/plp-342-2026/autografo.txt",
+  "fonteTexto": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/a3b131d5-b9ae-46a0-b284-b9777791e815",
+  "modulos": ["Legislacao/AnexosLc214.lean"],
+  "juntarSozinho": true
+}
