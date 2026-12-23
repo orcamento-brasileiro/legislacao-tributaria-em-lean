@@ -1,0 +1,11 @@
+{
+  "nome": "PL 3040/2025",
+  "tipo": "lei",
+  "senado": {"sigla": "PL", "numero": 3040, "ano": 2025},
+  "ementa": "Institui incentivo fiscal para empresas que promovam a capacitação de jovens em Tecnologia da Informação e Comunicação (TIC), estabelece parcerias com instituições de ensino e altera a Lei nº 10.973, de 2 de dezembro de 2004.",
+  "desde": "2026-12-18",
+  "textoEnviado": "propostas/pl-3040-2025/autografo.txt",
+  "fonteTexto": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/65ddfe21-2927-4dac-ba55-70eab91169ac",
+  "modulos": ["Legislacao/LucroEmpresas.lean"],
+  "juntarSozinho": true
+}

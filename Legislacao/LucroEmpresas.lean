@@ -1,4 +1,5 @@
 import Legislacao.Simples
+import Legislacao.Vigencia
 
 /-!
 # IRPJ e CSLL: lucro presumido, lucro real e a saída do Simples
@@ -125,5 +126,117 @@ theorem saida_servicos_v :
       foraDoSimples (32/100) (32/100) 4800000 1252800 = 924000 ∧
       foraDoSimples (32/100) (32/100) 4800000 480000 = 769440 := by
   native_decide
+
+/-! ## PL 3.040/2025: dedução do IRPJ para quem capacita jovens em tecnologia
+
+Mudança feita pelo PL 3.040/2025 no IRPJ do lucro real. Texto lido em 18/12/2026: o texto aprovado
+pela Comissão de Assuntos Econômicos do Senado em 17/12/2026, na minuta com a assinatura do
+Presidente do Senado,
+https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/65ddfe21-2927-4dac-ba55-70eab91169ac.
+
+O que muda:
+- art. 2º, caput: as empresas do lucro real "poderão deduzir do Imposto sobre a Renda devido, em
+  cada período de apuração, os valores comprovadamente despendidos em programas de capacitação de
+  seus empregados em competências voltadas ao setor de TIC";
+- art. 2º, § 1º: a dedução "fica limitada a 5% (cinco por cento) do imposto devido";
+- art. 2º, § 2º: os programas são para empregados de 18 a 29 anos, em programação, software,
+  redes, segurança, dados, inteligência artificial e áreas próximas, feitos em parceria com
+  universidade pública, instituto federal, escola técnica pública, Senai ou Senat (art. 4º);
+- art. 2º, § 3º: entram os custos diretos (material, instrutores, infraestrutura), o salário
+  proporcional do empregado durante o curso e os pagamentos à instituição parceira;
+- art. 2º, § 4º: a dedução soma com os outros benefícios (I) e não vale para a CSLL (II);
+- art. 3º: o custo para a União fica limitado a R$ 100 milhões por ano (um limite do total, que
+  não entra na conta de cada empresa).
+
+A regra anterior é a da Lei 9.249/1995, art. 3º: 15% sobre o lucro real e adicional de 10% sobre
+o que passar de R$ 240.000 no ano (`irpjCsll`), e o § 4º diz que o adicional "será recolhido
+integralmente, não sendo permitidas quaisquer deduções".
+
+Começa (art. 7º, parágrafo único) em 1º de janeiro do ano seguinte àquele em que o governo puser a
+renúncia no demonstrativo que acompanha o projeto de lei do orçamento apresentado mais de 60 dias
+depois da publicação (art. 6º): `inicioPl3040`. -/
+
+def situacaoPl3040 : String := "projeto: aprovado em 17/12/2026 na Comissão de Assuntos Econômicos do Senado, em decisão terminativa" -- @situacao pl-3040-2025
+/-- O dia em que a lei sai no Diário Oficial. -/
+def publicacaoPl3040 : Option Vigencia.Data := none -- @publicacao pl-3040-2025
+
+-- @dispositivos pl-3040-2025: art6 art7.§u
+/-- **Nossa leitura** (não é fato) dos arts. 6º e 7º, parágrafo único: o projeto de lei do
+orçamento vai ao Congresso até 31 de agosto (ADCT, art. 35, § 2º, III). Se a lei sai até 1º de
+julho, o projeto do orçamento daquele ano já é apresentado mais de 60 dias depois e traz a renúncia;
+a dedução vale de 1º de janeiro do ano seguinte. Se sai depois, só o projeto do orçamento do ano
+seguinte traz a renúncia, e a dedução vale um ano mais tarde. -/
+def efeitosPl3040 (publicacao : Vigencia.Data) : Vigencia.Data :=
+  if Vigencia.ateh publicacao ⟨publicacao.ano, 7, 1⟩ then ⟨publicacao.ano + 1, 1, 1⟩
+  else ⟨publicacao.ano + 2, 1, 1⟩
+
+/-- O primeiro dia da dedução do PL 3.040/2025. -/
+def inicioPl3040 : Option Vigencia.Data := publicacaoPl3040.map efeitosPl3040
+
+/-- Publicada em 10/3/2027: vale a partir de 1º/1/2028. Publicada em 1º/9/2027: o orçamento de
+2028 já foi enviado sem a renúncia, e a dedução vale a partir de 1º/1/2029. -/
+theorem pl3040_inicio_exemplos :
+    efeitosPl3040 ⟨2027, 3, 10⟩ = ⟨2028, 1, 1⟩ ∧ efeitosPl3040 ⟨2027, 9, 1⟩ = ⟨2029, 1, 1⟩ := by
+  decide
+-- @fim
+
+/-- IRPJ do lucro real, na regra anterior (Lei 9.249/1995, art. 3º): 15% do lucro e 10% do que
+passar de R$ 240.000 no ano. -/
+def irpjReal (lucro : Rat) : Rat := 15/100 * lucro + 10/100 * max 0 (lucro - 240000)
+
+/-- No lucro real, IRPJ mais CSLL é o IRPJ desta conta mais 9% do lucro. -/
+theorem irpjReal_mais_csll (lucro : Rat) : real lucro = irpjReal lucro + 9/100 * lucro := by
+  simp only [real, irpjCsll, irpjReal]
+
+-- @dispositivos pl-3040-2025: art2 art2.§1 art2.§3 art2.§4.II
+/-- **Nossa leitura** (não é fato) do art. 2º, § 1º: o "imposto devido" sobre o qual se conta o
+limite de 5% é o IRPJ de 15%, porque do adicional não se deduz nada (Lei 9.249/1995, art. 3º, § 4º).
+`gasto` é o que a empresa gastou no ano em programas que cumprem os §§ 2º e 3º. -/
+def deducaoTicPl3040 (lucro gasto : Rat) : Rat :=
+  min (max 0 gasto) (5/100 * max 0 (15/100 * lucro))
+
+/-- **O IRPJ do lucro real com a mudança feita pelo PL 3.040/2025:** o da regra anterior, menos a
+dedução do art. 2º. A CSLL não muda (art. 2º, § 4º, II). -/
+def irpjRealPl3040 (lucro gasto : Rat) : Rat := irpjReal lucro - deducaoTicPl3040 lucro gasto
+
+/-- **De cada R$ 100 do IRPJ de 15%, a dedução tira no máximo R$ 5**, gaste a empresa o que gastar. -/
+theorem pl3040_teto (lucro gasto : Rat) (h : 0 ≤ lucro) :
+    deducaoTicPl3040 lucro gasto ≤ 5/100 * (15/100 * lucro) := by
+  unfold deducaoTicPl3040; grind
+
+/-- Exemplos em reais. Empresa com lucro de R$ 1 milhão: IRPJ de R$ 226.000 na regra anterior
+(R$ 150.000 de 15% e R$ 76.000 de adicional). O teto da dedução é R$ 7.500 (5% de R$ 150.000):
+- gastando R$ 20.000 no programa, deduz R$ 7.500 e paga R$ 218.500;
+- gastando R$ 5.000, deduz os R$ 5.000 e paga R$ 221.000.
+Empresa com lucro de R$ 10 milhões (IRPJ de R$ 2.476.000) e gasto de R$ 100.000: deduz R$ 75.000 e
+paga R$ 2.401.000. Empresa com lucro de R$ 200 mil (sem adicional, IRPJ de R$ 30.000) e gasto de
+R$ 10.000: deduz R$ 1.500 e paga R$ 28.500. -/
+theorem pl3040_exemplos :
+    irpjReal 1000000 = 226000 ∧
+    irpjRealPl3040 1000000 20000 = 218500 ∧
+    irpjRealPl3040 1000000 5000 = 221000 ∧
+    irpjReal 10000000 = 2476000 ∧
+    irpjRealPl3040 10000000 100000 = 2401000 ∧
+    irpjReal 200000 = 30000 ∧
+    irpjRealPl3040 200000 10000 = 28500 := by
+  native_decide
+
+/-- Empresa com prejuízo (lucro real de zero) não tem imposto devido e não deduz nada. -/
+theorem pl3040_sem_lucro (gasto : Rat) : deducaoTicPl3040 0 gasto = 0 := by
+  unfold deducaoTicPl3040; grind
+-- @fim
+
+/-- **O IRPJ do lucro real no dia `d`:** a regra anterior (`irpjReal`, Lei 9.249/1995, art. 3º)
+até o início da mudança feita pelo PL 3.040/2025; dali em diante, com a dedução do art. 2º
+(`irpjRealPl3040`). -/
+def irpjRealNoDia (d : Vigencia.Data) (lucro gasto : Rat) : Rat :=
+  Vigencia.desde inicioPl3040 d (irpjRealPl3040 lucro gasto) (irpjReal lucro)
+
+/-- Antes do início da mudança feita pelo PL 3.040/2025, vale a regra anterior, com ou sem gasto em
+capacitação. -/
+theorem pl3040_antes (d : Vigencia.Data) (lucro gasto : Rat)
+    (h : Vigencia.antesDe inicioPl3040 d = true) :
+    irpjRealNoDia d lucro gasto = irpjReal lucro :=
+  Vigencia.desde_antesDe _ d _ _ h
 
 end LucroEmpresas
