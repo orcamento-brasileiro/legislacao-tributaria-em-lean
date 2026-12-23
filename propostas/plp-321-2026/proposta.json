@@ -2,11 +2,32 @@
   "nome": "PLP 321/2026",
   "tipo": "lcp",
   "camara": 2660024,
-  "senado": {"sigla": "PLP", "numero": 321, "ano": 2026},
+  "senado": {
+    "sigla": "PLP",
+    "numero": 321,
+    "ano": 2026
+  },
   "ementa": "Altera a Lei Complementar n° 214, de 16 de janeiro de 2025, que institui o Imposto sobre Bens e Serviços (IBS), a Contribuição Social sobre Bens e Serviços (CBS) e o Imposto Seletivo (IS), cria o Comitê Gestor do IBS e altera a legislação tributária, para elevar o crédito presumido de IBS e CBS nas aquisições de resíduos sólidos de coletores incentivados e instituir diferimento do IBS e da CBS no fornecimento de resíduos sólidos e de serviços por eles realizados para contribuintes do regime regular.",
   "desde": "2026-12-16",
   "textoEnviado": "propostas/plp-321-2026/autografo.txt",
   "fonteTexto": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216997",
-  "modulos": ["Legislacao/ResiduosReciclagem.lean"],
-  "juntarSozinho": true
+  "modulos": [
+    "Legislacao/ResiduosReciclagem.lean"
+  ],
+  "juntarSozinho": true,
+  "lei": {
+    "numero": 242,
+    "assinatura": "18/12/2026",
+    "nome": "Lei Complementar nº 242 de 18/12/2026",
+    "publicacao": [
+      2026,
+      12,
+      18
+    ],
+    "senado": "44700678",
+    "binario": "44704561",
+    "retificacoes": [],
+    "fonte": "https://legis.senado.leg.br/norma/44700678/publicacao/44704561",
+    "vetados": []
+  }
 }
