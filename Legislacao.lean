@@ -36,6 +36,7 @@ import Legislacao.RegimesCombustiveisSaude
 import Legislacao.RegimesFinanceiros
 import Legislacao.RegimesImoveis
 import Legislacao.RegimesServicos
+import Legislacao.ResiduosReciclagem
 import Legislacao.Estados.SC
 import Legislacao.Estados.GO
 import Legislacao.Estados.MG
