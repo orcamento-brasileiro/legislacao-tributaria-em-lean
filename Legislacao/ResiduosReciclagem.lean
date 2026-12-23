@@ -132,9 +132,9 @@ O que muda:
 O PLP 321/2026 muda também outras leis e outros artigos da LC 214 (transporte aéreo, Copa do Mundo
 Feminina, cultura, Parcerias para o Desenvolvimento Produtivo, Fundo Social), que não estão aqui. -/
 
-def situacaoPlp321 : String := "projeto: aprovado na Câmara em 15/12/2026; vai ao Senado" -- @situacao plp-321-2026
+def situacaoPlp321 : String := "Lei Complementar nº 242 de 18/12/2026, publicada em 18/12/2026" -- @situacao plp-321-2026
 /-- Art. 8º: a parte do crédito presumido e do diferimento vale a partir de 1º/1/2027. -/
-def inicioPlp321 : Option Vigencia.Data := none -- @publicacao plp-321-2026
+def inicioPlp321 : Option Vigencia.Data := some ⟨2026, 12, 18⟩ -- @publicacao plp-321-2026
 
 -- @dispositivos plp-321-2026: art8 art8.II
 /-- **Nossa leitura** (não é fato) do art. 8º, II: as mudanças do art. 170 e o art. 170-A valem de
