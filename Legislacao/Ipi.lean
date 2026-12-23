@@ -1,3 +1,6 @@
+import Legislacao.Vigencia
+import Legislacao.RegraFiscal
+
 /-!
 # IPI: o imposto sobre produtos industrializados
 
@@ -302,6 +305,103 @@ theorem exemplos_2027 :
       aliquota2027 ⟨5/100, true, false, false⟩ = 0 ∧
       aliquota2027 ⟨5/100, true, true, false⟩ = 5/100 ∧
       aliquota2027 ⟨30/100, false, false, false⟩ = 0 := by
+  native_decide
+
+/-! ## PEC 26/2026: o IPI fica nos produtos do Imposto Seletivo até o IS começar
+
+Mudança feita pela PEC 26/2026 no ADCT, art. 126, III, e no novo art. 126-A. Texto lido em
+15/12/2026: a redação final aprovada pela Câmara em 11/12/2026, em dois turnos (PEC 26-A/2026,
+vinda do Senado e apensada à PEC 287/2016):
+https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216196
+
+O que muda no IPI (art. 5º e art. 8º da PEC):
+- ADCT art. 126, III: o IPI vai a zero, "exceto em relação aos produtos: a) que tenham
+  industrialização incentivada na Zona Franca de Manaus [...]; e b) enquadrados nas hipóteses de
+  bens considerados prejudiciais à saúde ou ao meio ambiente para fins de incidência do imposto
+  previsto no inciso VIII do caput do art. 153" (o Imposto Seletivo, IS);
+- novo ADCT art. 126-A: "A partir da produção de efeito das alíquotas" do IS, "I – será cobrado o
+  imposto previsto no inciso VIII [o IS]; e II – cessará a incidência do imposto previsto no inciso
+  IV [o IPI]" sobre esses produtos;
+- art. 9º: começa na data da publicação (`RegraFiscal.inicioPec26`, junto com o freio do gasto).
+
+As alíquotas do IS de 2027 estão na MP 1.399/2026, com efeito a partir de 2/2/2027, se ela virar
+lei até 31/12/2026 (ver `Seletivo`).
+-/
+
+-- @dispositivos pec-26-2026: art5 art8
+/-- O dia está antes de as alíquotas do IS produzirem efeito. `efeitoIs = none`: elas ainda não
+têm data (por exemplo, se a MP 1.399 não virar lei a tempo). -/
+def antesDoIs (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) : Bool :=
+  match efeitoIs with
+  | none => true
+  | some e => !(Vigencia.ateh e d)
+
+/-- **Nossa leitura** (não é fato) do ADCT art. 126, III, e art. 126-A com a mudança da PEC 26/2026:
+um produto do IS continua com a alíquota da TIPI até as alíquotas do IS valerem; depois, IPI zero.
+Os outros produtos seguem a regra anterior (`aliquota2027`). -/
+def aliquota2027Pec26 (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Rat :=
+  if p.temSeletivo then (if antesDoIs efeitoIs d then p.tipi2023 else 0)
+  else aliquota2027 p
+-- @fim
+
+/-- **O IPI de um produto no dia `d`, de 2027 em diante:** a regra anterior (`aliquota2027`, da EC
+132) até o início da mudança da PEC 26/2026; dali em diante, a da PEC. `efeitoIs` é o dia em que as
+alíquotas do IS começam. -/
+def aliquotaNoDia (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Rat :=
+  Vigencia.desde RegraFiscal.inicioPec26 d (aliquota2027Pec26 efeitoIs d p) (aliquota2027 p)
+
+/-- O IS só é cobrado a partir do efeito das alíquotas (ADCT art. 126-A, I). -/
+def cobraIs (efeitoIs : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto) : Bool :=
+  p.temSeletivo && !(antesDoIs efeitoIs d)
+
+/-- **Nos produtos sem IS, a mudança da PEC 26/2026 não muda nada.** -/
+theorem pec26_sem_is_igual (e : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto)
+    (h : p.temSeletivo = false) : aliquota2027Pec26 e d p = aliquota2027 p := by
+  simp [aliquota2027Pec26, h]
+
+/-- **Nunca os dois juntos:** no dia em que o IS é cobrado, o IPI do produto é zero. -/
+theorem pec26_nunca_os_dois (e : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto)
+    (h : cobraIs e d p = true) : aliquota2027Pec26 e d p = 0 := by
+  simp only [cobraIs, Bool.and_eq_true, Bool.not_eq_true'] at h
+  simp [aliquota2027Pec26, h.1, h.2]
+
+/-- **Nunca nenhum dos dois:** num produto do IS, se o IS não é cobrado, o IPI da TIPI é. Pela regra
+anterior, esse produto pagava IPI zero o ano todo, com ou sem IS. -/
+theorem pec26_nunca_nenhum (e : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto)
+    (hs : p.temSeletivo = true) (h : cobraIs e d p = false) :
+    aliquota2027Pec26 e d p = p.tipi2023 ∧ aliquota2027 p = 0 := by
+  simp only [cobraIs, hs, Bool.true_and, Bool.not_eq_false'] at h
+  simp [aliquota2027Pec26, aliquota2027, hs, h]
+
+/-- **Sem data para as alíquotas do IS** (por exemplo, se a MP 1.399 não virar lei a tempo), o
+produto paga IPI o ano todo. -/
+theorem pec26_sem_mp (d : Vigencia.Data) (p : Produto) (hs : p.temSeletivo = true) :
+    aliquota2027Pec26 none d p = p.tipi2023 := by
+  simp [aliquota2027Pec26, antesDoIs, hs]
+
+/-- **Antes do início da mudança, vale a regra anterior**, em qualquer dia: a PEC 26/2026 não mexe
+nas contas dos dias de antes. -/
+theorem pec26_antes_vale_a_anterior (e : Option Vigencia.Data) (d : Vigencia.Data) (p : Produto)
+    (h : Vigencia.antesDe RegraFiscal.inicioPec26 d = true) : aliquotaNoDia e d p = aliquota2027 p :=
+  Vigencia.desde_antesDe _ _ _ _ h
+
+/-- MP 1.399: as alíquotas do IS valem a partir de 2/2/2027. -/
+def efeitoMp1399 : Option Vigencia.Data := some ⟨2027, 2, 2⟩
+
+/-- **Em reais**, numa venda de R$ 100 de um produto do IS com IPI de 10% na TIPI (inventado), fora
+da Zona Franca, com a mudança começando em 20/12/2026 (data de exemplo):
+- em 15/1/2027, paga R$ 10 de IPI; pela regra anterior, R$ 0 (e ainda não há IS);
+- em 2/2/2027, quando o IS começa, o IPI vai a R$ 0 pelas duas regras;
+- um produto sem IS, com a mesma alíquota, paga R$ 0 de IPI pelas duas regras. -/
+theorem pec26_exemplos :
+    100 * Vigencia.desde (some ⟨2026, 12, 20⟩) ⟨2027, 1, 15⟩
+        (aliquota2027Pec26 efeitoMp1399 ⟨2027, 1, 15⟩ ⟨10/100, false, false, true⟩)
+        (aliquota2027 ⟨10/100, false, false, true⟩) = 10 ∧
+      100 * aliquota2027 ⟨10/100, false, false, true⟩ = 0 ∧
+      cobraIs efeitoMp1399 ⟨2027, 1, 15⟩ ⟨10/100, false, false, true⟩ = false ∧
+      100 * aliquota2027Pec26 efeitoMp1399 ⟨2027, 2, 2⟩ ⟨10/100, false, false, true⟩ = 0 ∧
+      cobraIs efeitoMp1399 ⟨2027, 2, 2⟩ ⟨10/100, false, false, true⟩ = true ∧
+      100 * aliquota2027Pec26 efeitoMp1399 ⟨2027, 1, 15⟩ ⟨10/100, false, false, false⟩ = 0 := by
   native_decide
 
 end Ipi
