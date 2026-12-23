@@ -15,5 +15,20 @@
   "modulos": [
     "Legislacao/RegraFiscal.lean",
     "Legislacao/Ipi.lean"
-  ]
+  ],
+  "lei": {
+    "numero": 143,
+    "assinatura": "11/12/2026",
+    "nome": "Emenda Constitucional nº 143 de 11/12/2026",
+    "publicacao": [
+      2026,
+      12,
+      13
+    ],
+    "senado": "44620375",
+    "binario": "44620505",
+    "retificacoes": [],
+    "fonte": "https://legis.senado.leg.br/norma/44620375/publicacao/44620505",
+    "vetados": []
+  }
 }

@@ -278,9 +278,9 @@ no seu art. 2º. Texto lido em 15/12/2026: a redação final aprovada pela Câma
 - art. 9º: a emenda entra em vigor na data da publicação.
 -/
 
-def situacaoPec26 : String := "projeto: aprovado na Câmara em 11/12/2026; a parte não alterada vai à promulgação" -- @situacao pec-26-2026
+def situacaoPec26 : String := "Emenda Constitucional nº 143 de 11/12/2026, publicada em 13/12/2026" -- @situacao pec-26-2026
 /-- Início da mudança: a data da publicação da emenda (art. 9º). O robô preenche. -/
-def inicioPec26 : Option Vigencia.Data := none -- @publicacao pec-26-2026
+def inicioPec26 : Option Vigencia.Data := some ⟨2026, 12, 13⟩ -- @publicacao pec-26-2026
 
 -- @dispositivos pec-26-2026: art1 art2.§2 art2.§3
 /-- **Nossa leitura** (não é fato) do art. 166, § 21: o freio liga no orçamento do ano `ano` se a
