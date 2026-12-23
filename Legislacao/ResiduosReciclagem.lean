@@ -105,9 +105,12 @@ theorem cbs_2027_comparada : Cbs2027.cbs2027 * 100 - creditoCbs 2027 .comum 100 
 /-! ## PLP 321/2026: crédito presumido maior e diferimento na venda dos coletores
 
 Mudança feita pelo PLP 321/2026 (art. 3º) na LC 214/2025: nova redação do art. 170, § 2º, e novo
-art. 170-A. Texto lido em 16/12/2026: substitutivo do relator, Dep. Arnaldo Jardim, aprovado pelo
-plenário da Câmara em 15/12/2026
-(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216997).
+art. 170-A. O projeto virou a Lei Complementar nº 242, de 18/12/2026, sem vetos. Texto lido em
+23/12/2026 na publicação do Diário Oficial
+(https://legis.senado.leg.br/norma/44700678/publicacao/44704561); nos artigos usados aqui ele diz o
+mesmo que o texto que foi à sanção (substitutivo do relator, Dep. Arnaldo Jardim,
+https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216997), só com retoques de
+redação.
 
 O que muda:
 
@@ -121,7 +124,7 @@ O que muda:
   quando fornecidos por coletores incentivados". § 3º: o diferimento se encerra quando a operação
   seguinte não é de coletor incentivado, é isenta, suspensa ou de alíquota zero, ou sai sem nota.
   § 4º: aí o coletor "fica dispensado do recolhimento" e o comprador recolhe o IBS e a CBS
-  diferidos. § 5º: o comprador não recolhe se puder tomar crédito "nos termos previstos nos art. 47
+  diferidos. § 5º: o comprador não recolhe se puder tomar crédito "nos termos previstos nos arts. 47
   a 56". § 6º: não vale para os resíduos do § 3º do art. 170, salvo o óleo usado do § 4º.
 * Art. 8º, II: essas mudanças valem "a partir de 1º de janeiro de 2027". Se a lei sair depois
   disso, **nossa leitura** (não é fato) é que elas valem da publicação: `inicioEfeitosPlp321`.
