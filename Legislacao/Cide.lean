@@ -86,9 +86,9 @@ O que o texto diz:
 O PL 6.155/2026 muda também `LucroEmpresas.lean` (CSLL dos bancos), `SistemaS.lean` (retribuição
 da Receita) e `Investimentos.lean` (LCI, LCA, CRI, CRA e LIG). -/
 
-def situacaoPl6155 : String := "projeto: enviado à sanção em 11/12/2026" -- @situacao pl-6155-2026
+def situacaoPl6155 : String := "Lei nº 15.588 de 15/12/2026, publicada em 16/12/2026" -- @situacao pl-6155-2026
 /-- Art. 40, caput: a lei vale na data da publicação. -/
-def inicioPl6155 : Option Vigencia.Data := none -- @publicacao pl-6155-2026
+def inicioPl6155 : Option Vigencia.Data := some ⟨2026, 12, 16⟩ -- @publicacao pl-6155-2026
 
 -- @dispositivos pl-6155-2026: art40 art40.I art40.IV
 /-- Art. 40, I: Capítulos I (CIDE-Digital) e III (CSLL) a partir do primeiro dia do quarto mês
