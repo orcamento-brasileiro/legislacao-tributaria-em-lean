@@ -4,8 +4,12 @@
 """
 
 import unittest
+from datetime import date, timedelta
+from pathlib import Path
+from unittest import mock
 
 import lean
+import robo
 import texto
 
 ENVIADO = """
@@ -91,6 +95,145 @@ class Marcas(unittest.TestCase):
         self.assertIn("def inicioPl1 : Option Data := some ⟨2026, 12, 31⟩ -- @publicacao pl-1-2026", f)
         f = lean.por_situacao(f, "pl-1-2026", "Lei nº 15.600, publicada em 31/12/2026")
         self.assertIn('def situacaoPl1 : String := "Lei nº 15.600, publicada em 31/12/2026" -- @situacao pl-1-2026', f)
+
+
+class TextoDoDiario(unittest.TestCase):
+    def test_aspas_sem_fechar_nao_engolem_o_resto(self):  # como na EC 143/2026
+        t = ("Art. 1º A Constituição passa a vigorar assim: “Art. 100. Um texto. “Art. 109. Outro texto.” (NR) "
+             "Art. 2º A regra nova. Art. 3º Entra em vigor na data de sua publicação.")
+        self.assertEqual(sorted(texto.artigos(t)), [1, 2, 3])
+
+    def test_nr_esquecido_nao_e_mudanca(self):
+        self.assertEqual(texto.comparar(ENVIADO, publicado({"” (NR)": "”"}))["diferentes"], [])
+
+    def test_assinatura_do_relator_nao_entra_no_ultimo_artigo(self):
+        com = ENVIADO + "\nSala das Sessões, em 15 de dezembro de 2026.\nRelator\n"
+        self.assertEqual(texto.comparar(com, publicado({}))["diferentes"], [])
+
+
+PUBS = [  # a ordem em que o Senado devolve: retificação, anexo, lei
+    {"tipo": "RET", "data": "17/12/2026", "idBinario": "3", "dispositivo": "Retificação"},
+    {"tipo": "ANX", "data": "16/12/2026", "idBinario": "2", "dispositivo": "Publicação Original de Anexo"},
+    {"tipo": "PUB", "data": "16/12/2026", "idBinario": "1", "dispositivo": "Publicação Original"},
+]
+
+
+def senado(url, json_=True):
+    if "/legislacao/lista" in url:
+        return {"ListaDocumento": {"documentos": {"documento": [
+            {"id": "9", "numero": "242", "ementa": "Ementa que mudou toda.", "dataassinatura": "18/12/2026",
+             "normaNome": "Lei Complementar nº 242 de 18/12/2026"}]}}}
+    return {"DetalheDocumento": {"documentos": {"documento": [{"publicacoes": {"publicacao": PUBS}}]}}}
+
+
+class AcharLei(unittest.TestCase):
+    M = {"ementa": "Altera a lei do imposto.", "tipo": "lcp", "desde": "2026-12-16"}
+
+    def test_pelo_numero_mesmo_com_outra_ementa(self):
+        with mock.patch.object(robo, "baixar", senado):
+            lei = robo.achar_lei(self.M, "Lei Complementar nº 242 de 18/12/2026")
+            self.assertIsNone(robo.achar_lei(self.M, None))
+        self.assertEqual((lei["numero"], lei["binario"], lei["publicacao"]), (242, "1", [2026, 12, 16]))
+        self.assertEqual(lei["retificacoes"], ["17/12/2026"])
+
+    def test_nome_da_norma(self):
+        self.assertEqual(robo.ler_norma("Lei nº 15.588 de 15/12/2026"), ("LEI", 15588, 2026))
+        self.assertEqual(robo.ler_norma("Emenda Constitucional nº 143 de 11/12/2026"), ("EMC", 143, 2026))
+        self.assertIsNone(robo.ler_norma(None))
+
+    def test_pec_promulgada_nao_passa_pela_sancao(self):
+        info = {"camara": None, "senado": {"situacao": "TRANSFORMADA EM NORMA JURÍDICA", "tramitando": "Não",
+                                           "norma": "Emenda Constitucional nº 143 de 11/12/2026"}}
+        self.assertEqual(robo.situacao(info, None), "virou lei")
+
+    def test_texto_ilegivel_vira_erro_depois_de_dois_dias(self):
+        lei = {"nome": "Lei nº 1", "numero": 1, "assinatura": "01/12/2026", "senado": "9", "binario": "1"}
+        with mock.patch.object(robo, "baixar", lambda *a, **k: "<p>ANEXO VI</p>"):
+            hoje, velho = date.today(), date.today() - timedelta(days=5)
+            self.assertIsNone(robo.texto_publicado({}, {**lei, "publicacao": [hoje.year, hoje.month, hoje.day]}))
+            with self.assertRaises(RuntimeError):
+                robo.texto_publicado({}, {**lei, "publicacao": [velho.year, velho.month, velho.day]})
+
+
+class Rede(unittest.TestCase):
+    def setUp(self):
+        robo._FORA_DO_AR.clear()
+        self.addCleanup(robo._FORA_DO_AR.clear)
+
+    def test_conexao_derrubada_tenta_de_novo_e_depois_desiste_do_site(self):
+        with mock.patch("urllib.request.urlopen", side_effect=ConnectionResetError(104, "reset")) as abrir, \
+                mock.patch("time.sleep"):
+            for _ in range(2):
+                with self.assertRaises(robo.Indisponivel):
+                    robo.baixar("https://exemplo.leg.br/x")
+            self.assertEqual(abrir.call_count, 3)  # na segunda chamada nem tenta
+
+
+class Rodada(unittest.TestCase):
+    """O `cuidar` inteiro, com GitHub, git e Congresso de mentira."""
+
+    LEI = {"numero": 15588, "nome": "Lei nº 15.588", "publicacao": [2026, 12, 16], "assinatura": "15/12/2026",
+           "senado": "9", "binario": "1", "fonte": "x"}
+
+    def rodar(self, estado, etiquetas=(), consulta=None, resultado=None, publicado_=("texto", "fonte"), erro_ao_juntar=False):
+        chamadas = []
+
+        def gh(*args, entrada=None, escreve=False):
+            chamadas.append((args, entrada))
+            if erro_ao_juntar and args[:2] == ("pr", "merge"):
+                raise RuntimeError("não deu")
+            return ""
+
+        m = {"nome": "PL 1/2026", "camara": 1, "ementa": "e", "modulos": [], "juntarSozinho": True}
+        pr = {"number": 1, "headRefName": "r", "labels": [{"name": e} for e in etiquetas],
+              "body": "texto\n\n" + robo.MARCA.format(robo.json.dumps(estado, ensure_ascii=False))}
+        info = {"votacoes": [], "camara": None, "senado": {"situacao": "", "tramitando": "Não", "norma": "Lei nº 15.588 de 15/12/2026"}}
+        with mock.patch.multiple(
+                robo, gh=gh, git=lambda *a, **k: "", ler_manifesto=lambda _: (Path("p/proposta.json"), m),
+                consultar=mock.Mock(side_effect=consulta, return_value=info), achar_lei=lambda *a: dict(self.LEI),
+                texto_publicado=mock.Mock(side_effect=publicado_ if isinstance(publicado_, Exception) else None, return_value=publicado_),
+                aplicar_lei=lambda *a: resultado, relatorio=lambda *a: "RELATÓRIO"), mock.patch("time.sleep"):
+            erro = None
+            try:
+                robo.cuidar(pr)
+            except Exception as e:
+                erro = e
+        corpos = [c for a, c in chamadas if a[:2] == ("pr", "edit") and "--body-file" in a]
+        return {"erro": erro, "estado": robo.ler_estado(corpos[-1]) if corpos else None,
+                "comentarios": [c for a, c in chamadas if a[:2] == ("pr", "comment")],
+                "acoes": [a for a, _ in chamadas]}
+
+    OK = {"problemas": [], "ajustar": False, "lean": {"ok": True}}
+    AJUSTAR = {"problemas": ["art3"], "ajustar": True, "lean": None}
+
+    def test_sem_resposta_nao_mexe_em_nada(self):
+        r = self.rodar({"situacao": "esperando o presidente"}, consulta=robo.Indisponivel("fora do ar"))
+        self.assertIsInstance(r["erro"], robo.Indisponivel)
+        self.assertEqual(r["acoes"], [])
+
+    def test_falha_ao_ler_a_lei_nao_repete_o_comentario(self):
+        r = self.rodar({"situacao": "esperando o presidente"}, publicado_=RuntimeError("ilegível"))
+        self.assertEqual(len(r["comentarios"]), 1)
+        self.assertEqual(r["estado"]["situacao"], "virou lei")
+        r = self.rodar(r["estado"], ["virou lei"], publicado_=RuntimeError("ilegível"))
+        self.assertEqual(r["comentarios"], [])
+        self.assertIsNotNone(r["erro"])
+
+    def test_junta_e_se_falhar_continua_na_proxima(self):
+        r = self.rodar({"situacao": "virou lei"}, ["virou lei"], resultado=self.OK, erro_ao_juntar=True)
+        self.assertEqual(r["comentarios"], ["RELATÓRIO"])
+        self.assertNotIn("lei", r["estado"])
+        r = self.rodar(r["estado"], ["virou lei"], resultado=self.OK)
+        self.assertEqual(r["comentarios"], [])
+        self.assertIn(("pr", "merge", "1", "--squash", "--delete-branch"), r["acoes"])
+        self.assertEqual(r["estado"]["lei"], 15588)
+
+    def test_pede_ajuste_uma_vez_so(self):
+        r = self.rodar({"situacao": "virou lei"}, ["virou lei"], resultado=self.AJUSTAR)
+        self.assertTrue(any(robo.AJUSTAR in a for a in r["acoes"]))
+        r = self.rodar(r["estado"], ["virou lei"], resultado=self.AJUSTAR)
+        self.assertFalse(any(robo.AJUSTAR in a for a in r["acoes"]))
+        self.assertFalse(any(a[:2] == ("pr", "merge") for a in r["acoes"]))
 
 
 if __name__ == "__main__":
