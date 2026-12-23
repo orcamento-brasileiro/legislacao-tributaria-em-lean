@@ -203,6 +203,9 @@ class Rodada(unittest.TestCase):
                 "comentarios": [c for a, c in chamadas if a[:2] == ("pr", "comment")],
                 "acoes": [a for a, _ in chamadas]}
 
+    def setUp(self):
+        self.addCleanup(robo._JUNTADOS.clear)
+
     OK = {"problemas": [], "ajustar": False, "lean": {"ok": True}}
     AJUSTAR = {"problemas": ["art3"], "ajustar": True, "lean": None}
 
@@ -226,6 +229,7 @@ class Rodada(unittest.TestCase):
         r = self.rodar(r["estado"], ["virou lei"], resultado=self.OK)
         self.assertEqual(r["comentarios"], [])
         self.assertIn(("pr", "merge", "1", "--squash", "--delete-branch"), r["acoes"])
+        self.assertEqual(robo._JUNTADOS, [1])  # só o que juntou de verdade, não a tentativa que falhou
         self.assertEqual(r["estado"]["lei"], 15588)
 
     def test_pede_ajuste_uma_vez_so(self):
@@ -234,6 +238,48 @@ class Rodada(unittest.TestCase):
         r = self.rodar(r["estado"], ["virou lei"], resultado=self.AJUSTAR)
         self.assertFalse(any(robo.AJUSTAR in a for a in r["acoes"]))
         self.assertFalse(any(a[:2] == ("pr", "merge") for a in r["acoes"]))
+
+
+class VersaoPrincipal(unittest.TestCase):
+    def conferir(self, codigo):
+        avisos = []
+        gh = lambda *a, entrada=None, escreve=False: avisos.append((a, entrada)) or ""
+        lake = mock.Mock(return_value=mock.Mock(returncode=codigo, stdout="", stderr="error: Cide.lean:9"))
+        with mock.patch.multiple(robo, gh=gh, git=lambda *a, **k: "abc123\n"), mock.patch("subprocess.run", lake):
+            passou = robo.conferir_principal([1, 9])
+        self.assertEqual(lake.call_args.args[0], ["lake", "build"])
+        return passou, avisos
+
+    def test_passou_nao_avisa(self):
+        self.assertEqual(self.conferir(0), (True, []))
+
+    def test_quebrou_abre_aviso_com_o_erro(self):
+        passou, [(comando, corpo)] = self.conferir(1)
+        self.assertFalse(passou)
+        self.assertEqual(comando[:2], ("issue", "create"))
+        self.assertIn("#1, #9", comando[3])
+        self.assertIn("error: Cide.lean:9", corpo)
+
+    def rodada(self, juntou, passou=True):
+        def cuidar(pr):
+            if juntou:
+                robo._JUNTADOS.append(pr["number"])
+        self.addCleanup(robo._JUNTADOS.clear)
+        conferir = mock.Mock(return_value=passou)
+        with mock.patch.multiple(robo, garantir_etiquetas=mock.DEFAULT, vigiar_vetos=mock.DEFAULT, manter_ligado=mock.DEFAULT,
+                                 cuidar=cuidar, conferir_principal=conferir, gh=lambda *a, **k: '[{"number": 7}]'), \
+                mock.patch.object(robo.radar, "rodar"), mock.patch("sys.argv", ["robo.py"]):
+            robo.main()
+        return conferir
+
+    def test_so_confere_se_juntou_algo(self):
+        self.rodada(juntou=False).assert_not_called()
+        self.rodada(juntou=True).assert_called_once_with([7])
+
+    def test_versao_principal_quebrada_falha_a_rodada(self):
+        with self.assertRaises(SystemExit) as e:
+            self.rodada(juntou=True, passou=False)
+        self.assertIn("versão principal", str(e.exception))
 
 
 if __name__ == "__main__":

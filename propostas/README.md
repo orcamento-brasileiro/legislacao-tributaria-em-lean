@@ -40,6 +40,9 @@ Depois da comparação, ele segue um de dois caminhos:
   robô preenche a data e junta. Se o escritor não conseguir, o robô não pede de novo: alguém
   precisa olhar (para tentar outra vez, é só pôr a etiqueta "ajustar").
 
+Se juntou algum pull request, ele roda o Lean na versão principal, com tudo junto. Se não passar, a
+rodada aparece como falha e o robô abre um aviso com o erro.
+
 Depois de juntar, ele continua olhando a lei. Se o Congresso derrubar um veto, ele abre um aviso.
 
 O robô não usa inteligência artificial: só compara textos e preenche marcas. Quem escreve e ajusta o

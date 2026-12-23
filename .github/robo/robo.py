@@ -7,7 +7,8 @@ Para cada pull request aberto com a etiqueta "proposta":
 3. quando o projeto vira lei, baixa o texto publicado no Diário Oficial e compara com o texto que foi à
    sanção, dispositivo por dispositivo. Se os dispositivos de que o Lean depende estão iguais ou
    vetados, tira os blocos vetados, põe a data de publicação, roda o Lean e, se passar, junta o PR.
-   Se algo de que o Lean depende mudou, não mexe: põe a etiqueta "precisa de revisão" e explica.
+   Se algo de que o Lean depende mudou, não mexe: põe a etiqueta "precisa de revisão" e explica;
+4. se juntou algum PR, roda o Lean na versão principal, com tudo junto. Se não passar, abre um aviso.
 
 Depois de juntar, continua olhando a lei: se o Congresso derrubar um veto, abre um aviso com o
 bloco que tinha saído.
@@ -548,16 +549,52 @@ def virar_lei(pr: dict, pasta: Path, mpath: Path, m: dict, lei: dict, estado: di
     gravar_estado(numero, pr["body"], estado)
 
 
+_JUNTADOS: list[int] = []  # os PRs juntados nesta rodada
+
+
 def juntar(numero: int, tentativas: int = 4) -> None:
     gh("pr", "ready", str(numero), escreve=True)
     for i in range(tentativas):
         try:
             gh("pr", "merge", str(numero), "--squash", "--delete-branch", escreve=True)
+            _JUNTADOS.append(numero)
             return
         except RuntimeError:  # logo depois do envio, o GitHub ainda está calculando se dá para juntar
             if i == tentativas - 1:
                 raise
             time.sleep(10)
+
+
+# ---------------------------------------------------------------- depois de juntar: a versão principal
+
+
+def conferir_principal(juntados: list[int]) -> bool:
+    """Roda o Lean na versão principal com tudo o que foi juntado nesta rodada.
+
+    Cada PR passou no Lean sozinho, no ramo dele, e isso não garante que passem juntos. O GitHub não
+    confere: o que o robô junta não dispara os outros testes. Se não passar, abre um aviso.
+    """
+    prs = ", ".join(f"#{n}" for n in juntados)
+    git("fetch", "origin", "main", cwd=RAIZ)
+    commit = git("rev-parse", "--short", "origin/main", cwd=RAIZ).strip()
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = Path(tmp) / "principal"
+        git("worktree", "add", "--detach", str(pasta), "origin/main", cwd=RAIZ)
+        try:
+            r = subprocess.run(["lake", "build"], cwd=pasta, capture_output=True, text=True)
+        finally:
+            git("worktree", "remove", "--force", str(pasta), cwd=RAIZ)
+    if r.returncode == 0:
+        print(f"versão principal ({commit}): o Lean passou depois de juntar {prs}")
+        return True
+    corpo = [f"O robô juntou {prs}, e agora a versão principal ({commit}) não passa no Lean. Cada pull "
+             "request tinha passado sozinho; o problema aparece com tudo junto.", "",
+             "Enquanto isto não for consertado, os próximos projetos também podem falhar.", "",
+             "```", (r.stdout + r.stderr)[-3000:], "```"]
+    print(f"::error::a versão principal ({commit}) não passa no Lean depois de juntar {prs}")
+    gh("issue", "create", "--title", f"A versão principal não passa no Lean depois de juntar {prs}",
+       "--body-file", "-", entrada="\n".join(corpo), escreve=True)
+    return False
 
 
 # ---------------------------------------------------------------- depois de juntar: vetos derrubados
@@ -644,13 +681,20 @@ def main() -> None:
         except Indisponivel as e:  # sem resposta não dá para saber a situação: fica como estava
             avisar(f"PR #{pr['number']} fica para a próxima rodada: {e}")
         except Exception as e:  # um PR com problema não para os outros
-            falhas.append(pr["number"])
+            falhas.append(f"PR #{pr['number']}")
             print(f"::error::PR #{pr['number']}: {e}")
+    if _JUNTADOS:
+        try:
+            if not conferir_principal(_JUNTADOS):
+                falhas.append("versão principal")
+        except Exception as e:
+            falhas.append("versão principal")
+            print(f"::error::não consegui conferir a versão principal: {e}")
     vigiar_vetos()
     radar.rodar(baixar_ou_nada, gh, RAIZ, a.dias, SECO)
     manter_ligado()
     if falhas:  # a rodada tem de aparecer como falha, senão ninguém fica sabendo
-        sys.exit("Falhou em: " + ", ".join(f"PR #{n}" for n in falhas))
+        sys.exit("Falhou em: " + ", ".join(falhas))
 
 
 if __name__ == "__main__":
