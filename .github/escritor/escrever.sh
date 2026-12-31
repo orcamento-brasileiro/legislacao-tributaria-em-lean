@@ -148,6 +148,9 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
   if [ -n "$motivo" ]; then
     gh issue edit "$n" -R "$REPO" --remove-label escrevendo --add-label "não deu" >/dev/null
     gh issue comment "$n" -R "$REPO" --body "$motivo" >/dev/null
+    # Sem conta de imposto para escrever, o aviso acabou: fecha (o radar reabre se o projeto andar).
+    # Se o que falhou foi o trabalho, fica aberto para alguém olhar.
+    [ -f "$w/.nao-da.md" ] && gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=not_planned >/dev/null
     echo "#$n: não deu"
     return
   fi

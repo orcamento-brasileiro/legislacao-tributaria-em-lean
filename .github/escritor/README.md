@@ -39,7 +39,8 @@ Uma vez por dia o servidor também confere se ficou algum aviso com `escrever` o
 `ajustar` sem resposta.
 
 Quando o projeto não muda nenhuma conta de imposto (o radar às vezes pega projeto que só cita
-imposto), o Claude diz isso no aviso e não escreve nada.
+imposto), o Claude diz isso no aviso e não escreve nada, e o servidor fecha o aviso. Se o que falhou
+foi o trabalho (o Lean não passou, o tempo acabou), o aviso fica aberto com `não deu`.
 
 O Lean confere as contas, mas não confere se a leitura da lei está certa. Os pull requests escritos
 pelo servidor seguem a regra dos outros: juntam sozinhos quando o projeto vira lei. Quem quiser ler

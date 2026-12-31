@@ -31,20 +31,27 @@ jobs:
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Roda o robô
+        id: robo
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/robo/robo.py --dias "${{ inputs.dias || '3' }}"
       # Avisos com a etiqueta "escrever" (o radar põe em todo aviso novo) vão para o escritor de Lean
       # no servidor. Avisos criados pelo robô não disparam o escrever.yml, por isso o chamado é aqui.
       # Roda mesmo se o robô falhou num pull request: os outros avisos não têm nada com isso.
+      # Junta o que o robô marcou agora com o que ficou de antes: a busca por etiqueta demora alguns
+      # segundos e pode não trazer o que acabou de ser marcado.
       - name: Procura avisos para escrever
         id: pendentes
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
+          AVISOS: ${{ steps.robo.outputs.avisos }}
+          PRS: ${{ steps.robo.outputs.prs }}
         run: |
-          echo "avisos=$(gh issue list --label escrever --state open --json number -q '[.[].number] | join(" ")')" >> "$GITHUB_OUTPUT"
-          echo "prs=$(gh pr list --label ajustar --state open --json number -q '[.[].number] | join(" ")')" >> "$GITHUB_OUTPUT"
+          avisos=$({ printf '%s\n' $AVISOS; gh issue list --label escrever --state open --json number -q '.[].number'; } | sort -un | xargs)
+          prs=$({ printf '%s\n' $PRS; gh pr list --label ajustar --state open --json number -q '.[].number'; } | sort -un | xargs)
+          echo "avisos=$avisos" >> "$GITHUB_OUTPUT"
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
       - name: Entra na rede Tailscale (aparelho temporário)
         if: ${{ !cancelled() && (steps.pendentes.outputs.avisos != '' || steps.pendentes.outputs.prs != '') }}
         uses: tailscale/github-action@v3

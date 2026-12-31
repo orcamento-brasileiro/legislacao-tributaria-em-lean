@@ -9,7 +9,8 @@ Para cada pull request aberto com a etiqueta "proposta":
    que o Lean depende saíram iguais, põe a data de publicação, roda o Lean e, se passar, junta o PR.
    Se algum foi vetado ou mudou, ou se a versão principal mudou os mesmos trechos de uma regra, não
    junta: põe a etiqueta "ajustar" e o escritor de Lean resolve;
-4. se juntou algum PR, roda o Lean na versão principal, com tudo junto. Se não passar, abre um aviso.
+4. se juntou algum PR, roda o Lean na versão principal, com tudo junto. Se não passar, abre um aviso;
+5. fecha o aviso do radar de cada projeto juntado.
 
 Depois de juntar, continua olhando a lei: se o Congresso derrubar um veto, abre um aviso com o
 bloco que tinha saído.
@@ -34,7 +35,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import lean
@@ -145,6 +146,21 @@ def git(*args: str, cwd: Path, escreve: bool = False) -> str:
     if r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout
+
+
+_CHAMAR: dict[str, list[int]] = {"avisos": [], "prs": []}
+
+
+def chamar_escritor(tipo: str, numero: int) -> None:
+    """Anota o aviso ("avisos") ou pull request ("prs") que acabou de ganhar etiqueta para o escritor.
+    A busca por etiqueta do GitHub demora alguns segundos para mostrar o que mudou, então a rotina
+    não pode depender só dela. Grava na hora: se o robô falhar depois, o chamado não se perde."""
+    if SECO:
+        return
+    _CHAMAR[tipo].append(numero)
+    if saida := os.environ.get("GITHUB_OUTPUT"):
+        with open(saida, "a") as f:  # o GitHub fica com a última linha de cada nome
+            f.write(f"{tipo}={' '.join(map(str, _CHAMAR[tipo]))}\n")
 
 
 def garantir_etiquetas() -> None:
@@ -600,6 +616,7 @@ def virar_lei(pr: dict, pasta: Path, mpath: Path, m: dict, lei: dict, estado: di
             print("  o escritor não conseguiu ajustar; espera alguém olhar")
             return
         gh("pr", "edit", str(numero), "--add-label", AJUSTAR, "--add-label", REVISAO, escreve=True)
+        chamar_escritor("prs", numero)
     if not ja_contou:
         comentar(numero, relatorio(m, lei, res))
         estado["relatorio"] = contado
@@ -660,6 +677,23 @@ def conferir_principal(juntados: list[int]) -> bool:
     gh("issue", "create", "--title", f"A versão principal não passa no Lean depois de juntar {prs}",
        "--body-file", "-", entrada="\n".join(corpo), escreve=True)
     return False
+
+
+# ---------------------------------------------------------------- depois de juntar: o aviso do radar
+
+
+def fechar_avisos(dias: int = 7) -> None:
+    """Fecha o aviso de onde veio cada PR juntado há pouco, pelo robô ou à mão. Só os últimos `dias`
+    dias: se alguém reabrir um aviso antigo de propósito, o robô não fecha de novo."""
+    abertos = {a["number"] for a in json.loads(gh("issue", "list", "--state", "open", "--limit", "200", "--json", "number"))}
+    desde = str(date.today() - timedelta(days=dias))
+    for pr in json.loads(gh("pr", "list", "--state", "merged", "--label", PROPOSTA, "--limit", "50",
+                            "--json", "number,body,mergedAt")):
+        m = re.search(r"aviso #(\d+) do radar", pr["body"] or "")
+        if m and int(m.group(1)) in abertos and pr["mergedAt"][:10] >= desde:
+            print(f"aviso #{m.group(1)}: fecho, o PR #{pr['number']} foi juntado")
+            gh("issue", "close", m.group(1), "--reason", "completed", "--comment",
+               f"O projeto virou lei e foi juntado no #{pr['number']}.", escreve=True)
 
 
 # ---------------------------------------------------------------- depois de juntar: vetos derrubados
@@ -755,8 +789,9 @@ def main() -> None:
         except Exception as e:
             falhas.append("versão principal")
             print(f"::error::não consegui conferir a versão principal: {e}")
+    fechar_avisos()
     vigiar_vetos()
-    radar.rodar(baixar_ou_nada, gh, RAIZ, a.dias, SECO)
+    radar.rodar(baixar_ou_nada, gh, RAIZ, a.dias, SECO, chamar_escritor)
     manter_ligado()
     if falhas:  # a rodada tem de aparecer como falha, senão ninguém fica sabendo
         sys.exit("Falhou em: " + ", ".join(falhas))
