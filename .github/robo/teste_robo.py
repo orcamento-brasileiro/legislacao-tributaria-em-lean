@@ -3,6 +3,7 @@
     python -m unittest discover -s .github/robo -p 'teste_*.py'
 """
 
+import os
 import subprocess
 import tempfile
 import unittest
@@ -209,6 +210,14 @@ class Rodada(unittest.TestCase):
 
     def setUp(self):
         self.addCleanup(robo._JUNTADOS.clear)
+        self.addCleanup(robo._CHAMAR["prs"].clear)
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.saida = Path(pasta.name) / "saida"
+        self.saida.touch()
+        ambiente = mock.patch.dict(os.environ, GITHUB_OUTPUT=str(self.saida))
+        ambiente.start()
+        self.addCleanup(ambiente.stop)
 
     OK = {"problemas": [], "ajustar": False, "lean": {"ok": True}}
     AJUSTAR = {"problemas": ["art3"], "ajustar": True, "lean": None}
@@ -239,10 +248,19 @@ class Rodada(unittest.TestCase):
     def test_pede_ajuste_uma_vez_so(self):
         r = self.rodar({"situacao": "virou lei"}, ["virou lei"], resultado=self.AJUSTAR)
         self.assertTrue(any(robo.AJUSTAR in a for a in r["acoes"]))
+        self.assertEqual(self.saida.read_text(), "prs=1\n")  # o escritor é chamado nesta mesma rodada
         r = self.rodar(r["estado"], ["virou lei"], resultado=self.AJUSTAR)
+        self.assertEqual(self.saida.read_text(), "prs=1\n")
         self.assertFalse(any(robo.AJUSTAR in a for a in r["acoes"]))
         self.assertFalse(any(a[:2] == ("pr", "merge") for a in r["acoes"]))
 
+    def test_chama_todos_os_marcados_e_nada_na_rodada_seca(self):
+        robo.chamar_escritor("prs", 8)
+        robo.chamar_escritor("prs", 28)
+        self.assertEqual(self.saida.read_text().splitlines()[-1], "prs=8 28")  # o GitHub fica com a última
+        with mock.patch.object(robo, "SECO", True):
+            robo.chamar_escritor("prs", 35)
+        self.assertNotIn("35", self.saida.read_text())
 
     def test_conflito_pede_de_novo_so_se_a_principal_andar(self):
         conflito = {"problemas": [], "conflitos": ["Legislacao/Ipi.lean"], "ajustar": True, "lean": None}
@@ -435,33 +453,36 @@ class RadarDasLeis(unittest.TestCase):
         self.assertIn("15.616", p.call_args.args[0])
 
     def rodar(self, avisos, prs=()):
-        feito = []
+        feito, self.chamados = [], []
 
         def gh(*a, entrada=None, escreve=False):
             if a[1] == "list":
                 return robo.json.dumps(list(prs) if a[0] == "pr" else avisos)
             feito.append(a)
-            return ""
+            return "https://github.com/dono/repo/issues/34\n" if a[1] == "create" else ""
 
         evento = radar.eventos_leis(self.baixar, self.HOJE)
         with tempfile.TemporaryDirectory() as raiz, mock.patch("builtins.print"), mock.patch.multiple(
                 radar, eventos_camara=lambda *a: [], eventos_senado=lambda *a: [], eventos_leis=lambda *a: evento):
-            radar.rodar(None, gh, Path(raiz), 3, False)
+            radar.rodar(None, gh, Path(raiz), 3, False, lambda *a: self.chamados.append(a))
         return feito
 
     def test_aviso_novo_vai_para_o_escritor(self):
         [a] = self.rodar([])
         self.assertEqual(a[:2], ("issue", "create"))
         self.assertIn(radar.ESCREVER, a)
+        self.assertEqual(self.chamados, [("avisos", 34)])
 
     def test_projeto_com_pull_request_fica_quieto(self):
         self.assertEqual(self.rodar([], prs=[{"title": "PL 2.331/2022: Condecine do streaming"}]), [])
+        self.assertEqual(self.chamados, [])
 
     def test_reabre_o_que_nao_deu_e_pede_para_ler_de_novo(self):
         aviso = {"number": 40, "title": "PL 2331/2022: Dispõe…", "body": "x", "state": "CLOSED", "labels": [{"name": radar.NAO_DEU}]}
         feito = self.rodar([aviso])
         self.assertIn(("issue", "reopen", "40"), feito)
         self.assertIn(("issue", "edit", "40", "--remove-label", radar.NAO_DEU, "--add-label", radar.ESCREVER), feito)
+        self.assertEqual(self.chamados, [("avisos", 40)])
 
     def test_a_outra_ficha_do_senado_e_o_mesmo_projeto(self):
         ficha = {"identificacao": "PL 3040/2025 (Substitutivo-CD)", "siglaTipoDeliberacao": "APROVADA_NO_PLENARIO",

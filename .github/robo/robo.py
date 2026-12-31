@@ -148,6 +148,21 @@ def git(*args: str, cwd: Path, escreve: bool = False) -> str:
     return r.stdout
 
 
+_CHAMAR: dict[str, list[int]] = {"avisos": [], "prs": []}
+
+
+def chamar_escritor(tipo: str, numero: int) -> None:
+    """Anota o aviso ("avisos") ou pull request ("prs") que acabou de ganhar etiqueta para o escritor.
+    A busca por etiqueta do GitHub demora alguns segundos para mostrar o que mudou, então a rotina
+    não pode depender só dela. Grava na hora: se o robô falhar depois, o chamado não se perde."""
+    if SECO:
+        return
+    _CHAMAR[tipo].append(numero)
+    if saida := os.environ.get("GITHUB_OUTPUT"):
+        with open(saida, "a") as f:  # o GitHub fica com a última linha de cada nome
+            f.write(f"{tipo}={' '.join(map(str, _CHAMAR[tipo]))}\n")
+
+
 def garantir_etiquetas() -> None:
     existentes = {e["name"] for e in json.loads(gh("label", "list", "--limit", "200", "--json", "name"))}
     cores = {**SITUACOES, REVISAO: "d93f0b", AJUSTAR: "e99695", PROPOSTA: "c5def5", radar.RADAR: "0052cc"}
@@ -601,6 +616,7 @@ def virar_lei(pr: dict, pasta: Path, mpath: Path, m: dict, lei: dict, estado: di
             print("  o escritor não conseguiu ajustar; espera alguém olhar")
             return
         gh("pr", "edit", str(numero), "--add-label", AJUSTAR, "--add-label", REVISAO, escreve=True)
+        chamar_escritor("prs", numero)
     if not ja_contou:
         comentar(numero, relatorio(m, lei, res))
         estado["relatorio"] = contado
@@ -775,7 +791,7 @@ def main() -> None:
             print(f"::error::não consegui conferir a versão principal: {e}")
     fechar_avisos()
     vigiar_vetos()
-    radar.rodar(baixar_ou_nada, gh, RAIZ, a.dias, SECO)
+    radar.rodar(baixar_ou_nada, gh, RAIZ, a.dias, SECO, chamar_escritor)
     manter_ligado()
     if falhas:  # a rodada tem de aparecer como falha, senão ninguém fica sabendo
         sys.exit("Falhou em: " + ", ".join(falhas))
