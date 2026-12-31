@@ -19,6 +19,9 @@ o texto riscado (`<s>`) descartado:
 - Dados de 2025: RGF (3º quadrimestre, Anexos 1 e 2, Executivo) e RREO (6º bimestre, Anexo 14)
   do Siconfi, pela API do Tesouro, em 15/12/2026.
 
+STF: ADIs 7077, 7634 e 7716, julgadas em 4/3/2026 (notícias do STF e do MPF, lidas em 31/12/2026; não
+lemos o acórdão).
+
 Federais: CTN art. 18-A (LC 194/2022); ADCT art. 82, § 1º; EC 42/2003, art. 4º; EC 67/2010,
 art. 1º; LC 212/2025 (Propag), art. 5º.
 -/
@@ -71,15 +74,25 @@ theorem totais_pela_lei : total .gasolina = 34/100 ∧ total .telecom = 32/100 �
     total .geral = 22/100 := by native_decide
 
 /-- **Achado (fundo de pobreza acima do limite):** o ADCT, art. 82, § 1º, permite adicional "de
-até dois pontos percentuais" e só "sobre os produtos e serviços supérfluos". O RJ cobra 2 pontos
-sobre quase tudo e 4 sobre energia acima de 300 kWh e telecomunicação, que o CTN, art. 18-A, diz
-que "não podem ser tratados como supérfluos". A EC 42/2003, art. 4º, deixou valer os adicionais
-anteriores a ela até 2010, e a EC 67/2010 prorrogou "o prazo de vigência do Fundo"; o 2º ponto
-sobre energia e telefone é de lei posterior (hoje LC 217/2023). **Nossa leitura**; não achamos
-decisão do STF sobre o FECP depois da LC 194. -/
+até dois pontos percentuais" e só "sobre os produtos e serviços supérfluos". A lei do RJ cobra 2
+pontos sobre quase tudo e 4 sobre energia acima de 300 kWh e telecomunicação, que o CTN, art. 18-A,
+diz que "não podem ser tratados como supérfluos". **O STF decidiu** (4/3/2026, por unanimidade): em
+energia e telecomunicação o adicional ficou inconstitucional com a LC 194/2022, mas pode ser cobrado
+até 31/12/2026, sem devolução (`fecpNoAno`). Para os outros produtos, a EC 42/2003, art. 4º, deixou
+valer os adicionais anteriores a ela até 2010, e a EC 67/2010 prorrogou "o prazo de vigência do
+Fundo". -/
 def limiteAdct : Rat := 2/100
 
 theorem fecp_telecom_passa_do_limite : fecp .telecom > limiteAdct := by native_decide
+
+/-- O fundo com a decisão do STF: nada em telecomunicação a partir de 2027. -/
+def fecpNoAno (ano : Nat) (p : Produto) : Rat :=
+  if p = .telecom ∧ 2026 < ano then 0 else fecp p
+
+/-- **Em dinheiro:** numa conta de telefone de R$ 100, o fundo leva R$ 4 em 2026 e nada em 2027. -/
+theorem fundo_do_telefone_acaba_em_2027 :
+    fecpNoAno 2026 .telecom * 100 = 4 ∧ fecpNoAno 2027 .telecom * 100 = 0 ∧
+    fecpNoAno 2027 .cerveja = 2/100 := by native_decide
 
 /-- O FECP não vai para as cidades (LC 210, art. 2º, § 1º): de R$ 100 de cerveja, o estado
 arrecada R$ 20 e as cidades recebem R$ 4,50 (25% de R$ 18). -/
@@ -98,7 +111,9 @@ theorem rj_sp_bebida_cigarro :
 Art. 14, VI (Lei 7.508/2016): 18% até 300 kWh; 27% até 450 kWh; 28% acima. O FECP não incide na
 conta residencial até 300 kWh (LC 210, art. 2º, I, e) e soma 4 pontos acima (I e IV). A
 alíquota vale para a conta inteira. Pelo CTN, art. 18-A, a energia não pode passar da geral;
-lemos o limite como 22% (20% mais o FECP geral). Tarifa de R$ 0,80/kWh: **exemplo nosso**. -/
+lemos o limite como 22% (20% mais o FECP geral) até 31/12/2026 e 20% a partir de 2027, quando o STF
+manda parar de cobrar o fundo na energia. Como ele deixou cobrar o fundo inteiro (4 pontos) até lá, o
+limite de 2026 pode ser 24%. Tarifa de R$ 0,80/kWh: **exemplo nosso**. -/
 
 def energiaLei (kwh : Rat) : Rat :=
   if kwh ≤ 300 then 18/100 else if kwh ≤ 450 then 27/100 + 4/100 else 28/100 + 4/100
@@ -115,6 +130,17 @@ theorem degrau_300_kwh :
     icms (energiaLei 301) (8/10) 301 = 37324/345 ∧
     icms (energiaComLimite 301) (8/10) 301 = 13244/195 ∧
     icms (energiaComLimite 301) (8/10) 301 - icms (energiaLei 300) (8/10) 300 > 15 := by
+  native_decide
+
+/-- A energia a partir de 2027: sem o fundo, no máximo a geral de 20%. -/
+def energiaDesde2027 (kwh : Rat) : Rat := if kwh ≤ 300 then 18/100 else geral
+
+/-- **O degrau cai pela metade em 2027:** a conta de 301 kWh passa a pagar R$ 60,20 de ICMS, R$ 7,52 a
+mais que a de 300 kWh. -/
+theorem degrau_300_kwh_em_2027 :
+    icms (energiaDesde2027 301) (8/10) 301 = 602/10 ∧
+    icms (energiaDesde2027 301) (8/10) 301 - icms (energiaDesde2027 300) (8/10) 300 > 751/100 ∧
+    icms (energiaDesde2027 301) (8/10) 301 - icms (energiaDesde2027 300) (8/10) 300 < 752/100 := by
   native_decide
 
 /-! ## 2. IPVA -/
@@ -225,9 +251,10 @@ pensionista sobre o que passa do teto do INSS. -/
 def ativo (s : Rat) : Rat := 14/100 * s
 def aposentado (s : Rat) : Rat := if s ≤ Inss.teto then 0 else 14/100 * (s - Inss.teto)
 
-/-- **Achado (EC 103, art. 9º, § 4º):** o RJ tem déficit e não pode cobrar menos que a União.
-Com 14% reto, cobra menos de quem ganha a partir de R$ 21.300. No teto do serviço público, o
-servidor da União paga R$ 7.552,71 e o do RJ, R$ 6.491,27: R$ 1.061 a menos por mês. -/
+/-- **14% único × tabela da União:** o RJ cobra menos de quem ganha a partir de R$ 21.300. No teto do
+serviço público, o servidor da União paga R$ 7.552,71 e o do RJ, R$ 6.491,27: R$ 1.061 a menos por
+mês. O RJ tem déficit e a EC 103 (art. 9º, § 4º) não o deixa cobrar menos que a União, mas ele cumpre:
+pela Portaria MTP 1.467/2022, alíquota única de 14% basta (`Rpps.pisoDoEnte`). -/
 theorem rj_menos_que_uniao (s : Rat) (h : 21300 ≤ s) : ativo s < Rpps.faixas s := by
   simp only [ativo, Rpps.faixas, Inss.faixas, Inss.descontoMaximo, Inss.minimo, Inss.fim2,
     Inss.fim3, Inss.teto, Rpps.fim5, Rpps.fim6, Rpps.fim7]

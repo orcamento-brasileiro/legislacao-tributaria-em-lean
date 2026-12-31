@@ -180,11 +180,12 @@ theorem servidor_ate_14 (s : Rat) : servidor s ≤ 14 / 100 * max 0 s := by
 theorem estado_paga_mais (s : Rat) (h : 0 ≤ s) : servidor s ≤ estado s := by
   have := servidor_ate_14 s; simp only [estado]; grind
 
-/-- **Achado: entre R$ 6.940 e R$ 8.755, o servidor paga menos que o empregado do setor privado.**
+/-- **Entre R$ 6.940 e R$ 8.755, o servidor paga menos que o empregado do setor privado.**
 No teto do INSS (R$ 8.475,55): R$ 954,57 do servidor de Roraima, R$ 988,09 do empregado no INSS.
-A EC 103 (art. 9º, § 4º) diz que a alíquota do Estado não pode ficar abaixo da do INSS nem quando
-não há déficit (**nossa leitura**, comparando o que cada um paga). Com R$ 5 mil, o servidor paga
-mais (R$ 550 contra R$ 501,51). -/
+Com R$ 5 mil, o servidor paga mais (R$ 550 contra R$ 501,51). A EC 103 (art. 9º, § 4º) diz que a
+alíquota do Estado não pode ficar abaixo da do INSS nem quando não há déficit, mas a conta é da soma
+de todos, não de cada salário (Portaria MTP 1.467/2022, art. 11, § 1º, II, "b"); não temos a folha
+para fazê-la. -/
 theorem abaixo_do_inss :
     servidor Inss.teto < Inss.empregado Inss.teto ∧
     Inss.empregado Inss.teto - servidor Inss.teto > 3352 / 100 ∧
@@ -192,9 +193,15 @@ theorem abaixo_do_inss :
     servidor 6940 < Inss.empregado 6940 ∧ servidor 8755 > Inss.empregado 8755 := by native_decide
 
 /-- **E abaixo da União nos salários altos:** com R$ 40 mil, R$ 5.127,50 em Roraima contra a tabela
-da União (`Rpps.faixas`), que sobe até 22%. A EC 103 só permite isso se não houver déficit atuarial. -/
+da União (`Rpps.faixas`), que sobe até 22%. Com déficit atuarial, a tabela de Roraima não passaria
+pela Portaria 1.467 (art. 11, § 1º, II, "a"), que pede uma arrecadação de pelo menos 14%: aqui ninguém
+chega a pagar 14% (`ninguem_chega_a_14`). Não sabemos se há déficit atuarial. -/
 theorem abaixo_da_uniao : servidor 40000 = 512750 / 100 ∧ servidor 40000 < Rpps.faixas 40000 := by
   native_decide
+
+theorem ninguem_chega_a_14 (s : Rat) (h : 0 < s) : servidor s < 14 / 100 * s := by
+  simp only [servidor, faixasRpps, Patrimonio.porFaixas]
+  grind
 
 /-- Aposentado e pensionista (art. 127-A, § 5º, e 127-B): pagam sobre o que passa do teto do INSS,
 com a alíquota "igual" à dos ativos. **Duas leituras:** (A) a tabela sobre o provento inteiro, menos

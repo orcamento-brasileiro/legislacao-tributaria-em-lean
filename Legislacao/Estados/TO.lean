@@ -317,11 +317,11 @@ theorem parte_do_estado_valida (s : Rat) (h : 0 ≤ s) :
     Rpps.parteDoEnteValida (servidor s) (estadoFinanceiro false s) := by
   simp only [Rpps.parteDoEnteValida, servidor, estadoPrevidenciario, estadoFinanceiro]; grind
 
-/-- **Achado (nossa leitura): com o professor, o Estado passa do dobro.** A Lei 9.717 (art. 2º)
-limita a parte do ente a duas vezes a do servidor: 28%. Com o adicional de 8%, o Estado põe 36%: num
-salário de R$ 6 mil, R$ 2.160 contra R$ 840 do professor. A lei chama os 8% de "suplementar, de
-caráter compensatório", e as regras federais tratam a alíquota suplementar à parte; fica a
-pergunta. -/
+/-- **Com o professor, o Estado põe mais que o dobro.** Com o adicional de 8%, são 36%: num salário de
+R$ 6 mil, R$ 2.160 contra R$ 840 do professor. Isso não descumpre a Lei 9.717 (art. 2º), que limita a
+parte do ente a duas vezes a do servidor: a lei chama os 8% de "suplementar, de caráter
+compensatório", e a alíquota suplementar não entra nesse limite (Portaria MTP 1.467/2022, art. 11,
+§ 4º). -/
 theorem professor_passa_do_dobro :
     ¬ Rpps.parteDoEnteValida (servidor 6000) (estadoFinanceiro true 6000) ∧
     estadoFinanceiro true 6000 = 2160 ∧ servidor 6000 = 840 := by

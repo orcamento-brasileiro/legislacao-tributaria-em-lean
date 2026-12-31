@@ -1,7 +1,7 @@
 # Minas Gerais: notas da formalização
 
-Módulo: [`Legislacao/Estados/MG.lean`](../Legislacao/Estados/MG.lean) (32 teoremas, sem `sorry` nem
-`axiom`). Conferido com `lake env lean Legislacao/Estados/MG.lean` em 15/12/2026. Teste de sanidade:
+Módulo: [`Legislacao/Estados/MG.lean`](../Legislacao/Estados/MG.lean) (33 teoremas, sem `sorry` nem
+`axiom`). Conferido com `lake env lean Legislacao/Estados/MG.lean` em 31/12/2026. Teste de sanidade:
 uma cópia com dois teoremas falsos (o servidor mineiro paga menos que o da União já a partir de
 R$ 35 mil; o Executivo está "dentro" do limite de pessoal) foi recusada.
 
@@ -87,8 +87,11 @@ art. 7º.
    desconto máximo de 50%, R$ 521.091 paga R$ 13.027 e R$ 521.092 paga R$ 26.055.
 10. **Servidor mineiro que ganha mais de R$ 36 mil paga menos previdência que o da União**, mesmo
     com a tabela sem correção (com ela, a diferença aumenta). A própria LC 64 (art. 28, § 2º) diz
-    que o estado não pode cobrar menos que a União. **Nossa leitura:** compara o valor pago em cada
-    salário; a emenda não diz como comparar tabelas.
+    que o estado não pode cobrar menos que a União, mas a conta não é salário a salário. **O órgão
+    diz** ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+    com déficit, a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam. Em
+    Minas, quem ganha até R$ 8.900 paga menos de 14%, e quem ganha mais paga mais (provado). O
+    resultado depende da folha, que não temos.
 11. **O aposentado mineiro paga a partir de 3 salários mínimos** (R$ 4.863); o da União, só acima
     de R$ 8.475,55. E o texto admite duas contas: com R$ 8 mil, R$ 492,54 ou R$ 367,81.
 12. **Pessoal acima do limite prudencial em 2025** (48,22% contra 46,55%), a R$ 875 milhões do
@@ -122,7 +125,7 @@ art. 7º.
 
 Lidos em 15/12/2026 no site da ALMG: Lei 6.763/1975 (ICMS), Lei 14.937/2003 (IPVA), Lei
 14.941/2003 (ITCD), LC 64/2002 (previdência) e Lei 25.282/2025 (Propag); no Planalto, LC 159
-(RRF), LC 212 (Propag), LC 194, LRF e LC 227; dados do RGF e do RREO de 2025 no Siconfi. 32
+(RRF), LC 212 (Propag), LC 194, LRF e LC 227; dados do RGF e do RREO de 2025 no Siconfi. 33
 teoremas, sem `sorry`.
 
 **A lei diz:**

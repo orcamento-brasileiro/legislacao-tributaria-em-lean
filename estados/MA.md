@@ -99,7 +99,7 @@ R$ 5.000" e o carro "com valor venal acima de R$ 150.000", sobre o preço inteir
 - **A lei diz:** a LC 219/2019 manda o servidor pagar a tabela do art. 11 da EC 103 (7,5% a 22%,
   faixa por faixa), e o Estado o dobro, entre 15% e 44% do salário.
 - **Provado:** o servidor do Maranhão paga exatamente o que paga o da União, para qualquer salário.
-  Cumpre a EC 103 sem a dúvida de leitura que existe em Pernambuco e no Ceará.
+  Cumpre a EC 103.
 - Com R$ 3 mil, paga R$ 248,60 (R$ 420 no Recife e em Fortaleza). Com R$ 30 mil, R$ 4.443,14
   (R$ 4.200 nos vizinhos).
 - O aposentado só paga sobre o que passa do teto do INSS: o de R$ 5 mil não paga nada (em Fortaleza,

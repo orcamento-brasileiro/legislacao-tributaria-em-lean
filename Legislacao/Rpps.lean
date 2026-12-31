@@ -13,6 +13,8 @@ Textos lidos em 15/12/2026:
 - Lei 10.887/2004, art. 4º (quem entrou depois da previdência complementar, ou optou por ela, só
   contribui até o teto do INSS) e art. 8º (a União paga o dobro do servidor).
 - Lei 9.717/1998, art. 2º (o ente paga entre uma e duas vezes o que o servidor paga).
+- Portaria MTP 1.467/2022, art. 11 (como conferir o piso da EC 103 e o limite do dobro), lida em
+  31/12/2026 no texto do Ministério da Previdência atualizado até 3/6/2024.
 - Portaria Interministerial MPS/MF 13/2026, art. 10 e Anexo III (as faixas de 2026), lida em cópia
   do site Normas Legais.
 
@@ -159,16 +161,42 @@ theorem governo_paga_dois_tercos (c : Rat) :
     parteDaUniao c = 2/3 * (c + parteDaUniao c) := by
   unfold parteDaUniao; grind
 
-/-- Lei 9.717, art. 2º: a parte do ente fica entre uma e duas vezes a do servidor. -/
+/-- Lei 9.717, art. 2º: a parte do ente fica entre uma e duas vezes a do servidor. **O órgão diz**
+(Portaria MTP 1.467/2022, art. 11, I e § 4º) que a comparação é da soma de todos, e que a alíquota
+suplementar, para cobrir déficit, fica de fora. Quem cumpre em cada salário cumpre na soma; o
+contrário não vale. -/
 def parteDoEnteValida (servidor ente : Rat) : Prop := servidor ≤ ente ∧ ente ≤ 2 * servidor
 
-/-- EC 103, art. 9º, § 4º, para alíquota reta: com déficit, estados e cidades cobram pelo menos
-14% (a da União); sem déficit, pelo menos o que o INSS cobra. Aqui usamos 7,5%, a menor faixa do
-INSS, como piso sem déficit; **nossa leitura**, a emenda não diz como comparar alíquota reta com
-tabela de faixas. -/
+/-- EC 103, art. 9º, § 4º, para alíquota única: com déficit, estados e cidades cobram pelo menos 14%.
+A emenda não diz como comparar com a tabela da União; **o órgão diz** (Portaria MTP 1.467/2022,
+art. 11, § 1º, I): 14% bastam. Sem déficit, a alíquota tem de arrecadar pelo menos o que as faixas do
+INSS arrecadariam. Aqui usamos 7,5%, a menor faixa do INSS, como piso sem déficit: é uma
+simplificação nossa. -/
 def pisoDoEnte (temDeficit : Bool) : Rat := if temDeficit then 14/100 else 75/1000
 
 /-- Um estado com déficit que cobrasse 11% retos, como antes de 2019, estaria abaixo do piso. -/
 theorem onze_por_cento_nao_basta : (11/100 : Rat) < pisoDoEnte true := by native_decide
+
+/-- O que uma tabela arrecada de uma folha (a lista dos salários). -/
+def arrecada (tabela : Rat → Rat) (folha : List Rat) : Rat := (folha.map tabela).sum
+
+/-- Portaria MTP 1.467/2022, art. 11, § 1º, II, "a", para tabela de faixas: com déficit, ela vale se
+arrecada de todos juntos pelo menos o que 14% arrecadariam. A conta é da folha inteira, não de cada
+salário. -/
+def tabelaVale (tabela : Rat → Rat) (folha : List Rat) : Prop :=
+  arrecada (fun s => 14/100 * s) folha ≤ arrecada tabela folha
+
+/-- Se a tabela cobra 14% ou mais de cada salário, ela vale para qualquer folha. -/
+theorem vale_se_cada_um_paga_14 (tabela : Rat → Rat) : ∀ folha : List Rat,
+    (∀ s ∈ folha, 14/100 * s ≤ tabela s) → tabelaVale tabela folha := by
+  intro folha
+  induction folha with
+  | nil => intro _; simp [tabelaVale, arrecada]
+  | cons a r ih =>
+    intro h
+    have ha := h a (by simp)
+    have hr := ih (fun s hs => h s (by simp [hs]))
+    simp only [tabelaVale, arrecada, List.map_cons, List.sum_cons] at *
+    grind
 
 end Rpps

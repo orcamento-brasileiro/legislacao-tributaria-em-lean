@@ -1,8 +1,8 @@
 # Ceará: as regras fiscais em Lean
 
 Módulo: [Legislacao/Estados/CE.lean](../Legislacao/Estados/CE.lean). Ele importa `Estados.PE` para
-comparar os dois estados. 32 teoremas, sem `sorry` nem `axiom`. Conferido com
-`lake env lean Legislacao/Estados/CE.lean` em 15/12/2026. Dois teoremas falsos numa cópia foram
+comparar os dois estados. 33 teoremas, sem `sorry` nem `axiom`. Conferido com
+`lake env lean Legislacao/Estados/CE.lean` em 31/12/2026. Dois teoremas falsos numa cópia foram
 recusados: "número e extenso do ITCD dão o mesmo" e "aposentado nunca paga".
 
 O site da Sefaz-CE tem o certificado quebrado e não abriu. Lemos então:
@@ -22,7 +22,8 @@ O site da Sefaz-CE tem o certificado quebrado e não abriu. Lemos então:
 | Congelamento de 2021 | Lei 17.540/2021 | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/orcamento-financas-e-tributacao/item/7467-lei-n-17-540-29-06-2021-d-o-30-06-21) |
 | Pesos atuais (o órgão diz) | IPECE, Notas Explicativas do ICMS de 2026 | [IPECE](https://www.ipece.ce.gov.br/wp-content/uploads/sites/45/2026/09/Notas-Explicativas-ICMS-2026.pdf) |
 | IPVA | Lei 12.023/1992, arts. 4º e 6º | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/viacao-transportes-desenvolvimento-urbano/item/1093-lei-n-12-023-de-20-11-92-d-o-de-20-11-92) |
-| ITCD | Lei 15.812/2015, arts. 8º, 16 e 17 | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/orcamento-financas-e-tributacao/item/3589-lei-n-15-812-de-20-07-15-d-o-23-07-15) |
+| ITCD desde 1º/1/2027 | Lei 20.075, de 21/12/2026 (Diário Oficial de 22/12/2026), arts. 3º, 9º, 25, 26, 70 e 71 | [LegisWeb](https://www.legisweb.com.br/legislacao/?id=506852), lido em 31/12/2026 |
+| ITCD até 31/12/2026 | Lei 15.812/2015, arts. 8º, 16 e 17 | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/orcamento-financas-e-tributacao/item/3589-lei-n-15-812-de-20-07-15-d-o-23-07-15) |
 | Previdência | LC 12/1999, art. 5º, na redação da LC 167/2016 | [Assembleia, Leis Complementares vol. V (INESP)](https://www.al.ce.gov.br/publicacoes-inesp/downloads/pelo-id/28); [LC 12 no BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/seguridade-social-e-saude/item/5317-lei-complementar-n-12-de-23-06-99-do-28-06-99) |
 | Aposentado acima de 2 salários mínimos | LC 210/2019, art. 3º, parágrafo único | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/trabalho-administracao-e-servico-publico/item/6954-lei-complementar-n-210-19-12-19-d-o-19-12-19) |
 | Anistia | Lei 19.915/2026, art. 2º | [BELT](https://belt.al.ce.gov.br/index.php/legislacao-do-ceara/organizacao-tematica/viacao-transportes-desenvolvimento-urbano/item/11772-lei-n-19-915-de-28-de-outubro-de-2026-d-o-28-10-26) |
@@ -69,19 +70,23 @@ o site da Sefaz não abriu. Conferimos o número em um ato do TJCE.
 - **Lei 17.540/2021:** congelou o índice de educação de 2020 para o repasse de 2021, por causa da
   pandemia.
 
-**3. ITCD: o número e o extenso não batem.**
-- **A lei diz:** a faixa de 4% da doação vai "até 150.000 (cem mil)". A seguinte começa "acima de
-  150.000 (cinquenta mil)".
-- **Em dinheiro:** numa doação de 150 mil Ufirces (R$ 944.808), a leitura pelos números dá 5.500
-  Ufirces de imposto, e a leitura pelo extenso dá 6.500. A diferença é de R$ 6.298,72.
-- **Nossa leitura:** seguimos os números no módulo.
+**3. ITCD: até 2026, o número e o extenso não batiam.**
+- **A lei antiga dizia:** a faixa de 4% da doação ia "até 150.000 (cem mil)". A seguinte começava
+  "acima de 150.000 (cinquenta mil)".
+- **Em dinheiro:** numa doação de 150 mil Ufirces (R$ 944.808), a leitura pelos números dava 5.500
+  Ufirces de imposto, e a leitura pelo extenso dava 6.500. A diferença é de R$ 6.298,72.
+- **A lei nova diz:** "150.000 (cento e cinquenta mil)". Segue os números, como já fazíamos no módulo.
 
 **4. ITCD: progressivo pelo total da herança, não pelo quinhão.**
-- **A lei diz** (art. 17, § 1º): a alíquota se define pela "soma do valor da totalidade dos bens".
+- **A lei diz** (Lei 20.075/2026, art. 26, § 1º): a alíquota se define pela "soma do valor da
+  totalidade dos bens". A lei antiga já dizia o mesmo.
 - **A Constituição diz** (desde a EC 132): o imposto é progressivo "em razão do valor do quinhão".
 - **Em dinheiro:** uma herança de R$ 2,52 milhões (400 mil Ufirces) com quatro filhos paga 30.600
   Ufirces pelo total e 26.400 pelos quinhões. São uns R$ 26 mil a mais.
-- **Nossa leitura:** a lei do Ceará ainda não foi adaptada à emenda. Pernambuco já foi.
+- **Nossa leitura:** a lei nova, escrita três anos depois da emenda, manteve a regra do total.
+  Pernambuco já usa o quinhão.
+- **Doações:** a lei nova soma as doações do mesmo doador à mesma pessoa em 12 meses. Provado: dentro
+  de 12 meses, fatiar não muda o imposto.
 
 **5. ITCD: herdar custa quase o dobro de receber em vida.**
 - **Em Ufirces:** os mesmos 100 mil Ufirces (R$ 629.872) pagam 3.500 como doação e 6.600 como
@@ -108,11 +113,10 @@ o site da Sefaz não abriu. Conferimos o número em um ato do TJCE.
 - **Por que pode:** o fundo tem déficit (R$ 1,41 bilhão em 2025).
 - **Em dinheiro:** um aposentado de R$ 5 mil paga R$ 246,12 por mês no Ceará. Na União, não pagaria
   nada. No teto do INSS (R$ 8.475,55), paga R$ 732,70.
-- **Reta contra tabela:** é a mesma questão de Pernambuco. A reta de 14% cobra menos que a tabela
-  da União acima de R$ 21,2 mil. Em R$ 30 mil, o servidor paga R$ 4.200, contra R$ 4.443,14 na
-  União.
-- **Nossa leitura:** depende de "alíquota da União" (EC 103, art. 9º, § 4º) querer dizer 14% ou a
-  tabela inteira.
+- **Reta contra tabela:** a reta de 14% cobra menos que a tabela da União acima de R$ 21,2 mil. Em
+  R$ 30 mil, o servidor paga R$ 4.200, contra R$ 4.443,14 na União.
+- **O órgão diz:** isso não descumpre a EC 103 (art. 9º, § 4º). Para quem tem déficit, alíquota única
+  de 14% basta ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11).
 - **O STF:** julgou a LC 167 válida (ADI 5944, pelo que achamos na busca; não lemos o acórdão).
 
 **9. Anistia: atrasar sai de graça.**
@@ -159,6 +163,9 @@ o site da Sefaz não abriu. Conferimos o número em um ato do TJCE.
 - Os benefícios por decreto (FDI e outros) e os convênios do Confaz.
 - Se o Ceará aderiu ao Propag ou ao Regime de Recuperação Fiscal, e se tem teto de gastos próprio.
 - O acórdão da ADI 5944.
+- O Diário Oficial com a Lei 20.075/2026: o BELT ainda não a tem, e a lemos no LegisWeb.
+- A isenção da lei nova (quinhão de até 7 mil Ufirces, ou 10 mil para quem está no CadÚnico) não está
+  no modelo.
 
 ## Para o README
 
@@ -166,8 +173,8 @@ o site da Sefaz não abriu. Conferimos o número em um ato do TJCE.
 
 Lidos em 15/12/2026, no BELT, na coletânea oficial da Assembleia e no Diário Oficial: Lei
 12.670/1996 com a Lei 18.305/2023 (ICMS), Lei 12.612/1996 com a Lei 14.023/2007 (cota do ICMS das
-cidades), Lei 12.023/1992 (IPVA), Lei 15.812/2015 (ITCD), LC 12/1999 com as LC 167/2016 e 210/2019
-(previdência), Lei 19.915/2026 (anistia). Também o Siconfi de 2024 e 2025. 32 teoremas, sem
+cidades), Lei 12.023/1992 (IPVA), Leis 15.812/2015 e 20.075/2026 (ITCD), LC 12/1999 com
+as LC 167/2016 e 210/2019 (previdência), Lei 19.915/2026 (anistia). Também o Siconfi de 2024 e 2025. 33 teoremas, sem
 `sorry`.
 
 **A lei diz:**
@@ -183,7 +190,7 @@ cidades), Lei 12.023/1992 (IPVA), Lei 15.812/2015 (ITCD), LC 12/1999 com as LC 1
 - Os pesos do ICMS educacional somam 100%, cumprem a Constituição e repartem exatamente 100% entre
   quaisquer cidades. De cada R$ 100 de ICMS, R$ 4,50 se dividem pela nota da educação.
 - Um cavalo a mais (100 → 101 cv) custa R$ 500 de IPVA num carro de R$ 100 mil.
-- Nas doações, número e extenso da lei dão R$ 6.298,72 de diferença.
+- Nas doações, número e extenso da lei que valeu até 2026 davam R$ 6.298,72 de diferença.
 - Quatro filhos pagam 30.600 Ufirces pela regra do total e 26.400 pelos quinhões.
 - O aposentado de R$ 5 mil paga R$ 246,12, e o da União nada.
 - Com a anistia de 2026, atrasar o imposto custa o mesmo que pagar em dia.
@@ -193,7 +200,6 @@ cidades), Lei 12.023/1992 (IPVA), Lei 15.812/2015 (ITCD), LC 12/1999 com as LC 1
 - O ITCD progressivo pelo total, e não pelo quinhão, não segue a EC 132.
 - O texto da lei do ICMS no site da Assembleia ainda mostra 17% de geral e a luz a 25%.
 - O relatório de 2024 errou o percentual da meta (−0,03 em vez de −3,48).
-- A reta de 14% cobra menos que a tabela da União acima de R$ 21,2 mil.
 
 **Falta:** a Lei 17.320/2020 (pesos novos), a LC 37 do FECOP, a lei do IPVA atualizada
 (elétricos), os benefícios por decreto e Propag/RRF.

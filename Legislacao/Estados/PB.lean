@@ -17,7 +17,8 @@ que as alterou, no sistema da Assembleia Legislativa (SAPL da ALPB), e montamos 
   (gás 12%, etanol 15,33%) e 12.788/2023 (geral de 20% desde 1º/1/2024; cesta básica 18%).
   STF, ADI 7.114 (anotada pela ALPB): os incisos V e VI (comunicação e energia) valem até 2023.
 - **Fundo de pobreza (FUNCEP):** Lei 7.611/2004, art. 2º, I, com as Leis 9.933/2012, 10.507/2015,
-  10.802/2016, 11.265/2018 e 11.326/2019. STF, ADI 7.716 (anotada pela ALPB).
+  10.802/2016, 11.265/2018 e 11.326/2019. STF, ADI 7.716, julgada em 4/3/2026 (anotada pela ALPB, e
+  notícias do STF e do MPF lidas em 31/12/2026).
 - **IPVA:** Lei 11.007/2017, arts. 4º, 12 e 13, com as Leis 12.489/2022 (moto até 170 cc: 0%),
   13.347/2024 (elétrico isento), 14.747/2026 e 14.748/2026.
 - **ITCD:** Lei 5.123/1989, arts. 5º a 8º, com as Leis 10.507/2015 (faixas e soma do monte),
@@ -92,18 +93,29 @@ theorem letra_cobra_acima_da_geral :
     aliquotaTotal .energia = 27 / 100 ∧ aliquotaTotal .telecom = 30 / 100 ∧
     aliquotaTotal .energia > geral ∧ aliquotaTotal .telecom > geral := by native_decide
 
-/-- O que vale depois do STF: luz e telefone na geral, sem fundo (a ADI 7.716 diz que o FUNCEP da
-comunicação ficou sem efeito com a LC 194; **nossa leitura** estende à energia, que a LC 194 trata
-do mesmo jeito). -/
+/-- O que vale a partir de 2027: luz e telefone na geral, sem fundo. **O STF decidiu** (ADI 7.716, por
+unanimidade) que o FUNCEP da comunicação ficou inconstitucional com a LC 194, mas pode ser cobrado até
+31/12/2026, sem devolução. A decisão sobre a Paraíba só fala de comunicação; **nossa leitura** estende
+à energia, que a LC 194 trata do mesmo jeito. -/
 def aliquotaHoje (p : Produto) : Rat :=
   if p = .energia ∨ p = .telecom then geral else aliquotaTotal p
+
+/-- A comunicação em cada ano, desde que a ADI 7.114 a pôs na geral (2024): com o fundo até 2026, sem
+ele depois. -/
+def telecomNoAno (ano : Nat) : Rat := if ano ≤ 2026 then geral + 2 / 100 else aliquotaHoje .telecom
+
+/-- **Em dinheiro:** numa conta de telefone de R$ 100, o ICMS cai de R$ 22 em 2026 para R$ 20 em
+2027. -/
+theorem telefone_cai_em_2027 :
+    telecomNoAno 2026 * 100 = 22 ∧ telecomNoAno 2027 * 100 = 20 := by native_decide
 
 theorem hoje_luz_e_telefone_na_geral :
     aliquotaHoje .energia = geral ∧ aliquotaHoje .telecom = geral := by native_decide
 
 /-- **Achado (nossa leitura):** a lei do FUNCEP ainda lista gasolina, comunicação e energia,
 três coisas que a LC 194 chama de essenciais. O ADCT (art. 82, § 1º) só deixa o adicional sobre
-"supérfluos". -/
+"supérfluos". O STF já derrubou o da comunicação, a partir de 2027 (ADI 7.716); a gasolina e a energia
+não estavam nesse processo. -/
 theorem fundo_em_essencial :
     essencial .gasolina ∧ temFundo .gasolina ∧ essencial .telecom ∧ temFundo .telecom ∧
     essencial .energia ∧ temFundo .energia := by native_decide

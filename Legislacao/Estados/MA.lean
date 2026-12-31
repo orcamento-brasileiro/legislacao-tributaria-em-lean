@@ -310,7 +310,7 @@ salário. -/
 def estado (s : Rat) : Rat := max (15 / 100 * s) (min (44 / 100 * s) (2 * servidor s))
 
 /-- **Provado:** o servidor do Maranhão paga exatamente o que paga o da União, para qualquer
-salário: cumpre a EC 103 (art. 9º, § 4º) sem dúvida de leitura. -/
+salário: cumpre a EC 103 (art. 9º, § 4º). -/
 theorem igual_a_uniao (s : Rat) : servidor s = Rpps.ativoAntigo s := rfl
 
 /-- **Diferente dos vizinhos:** com R$ 3 mil, o servidor paga R$ 248,60 em São Luís e R$ 420 no

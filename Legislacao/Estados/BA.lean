@@ -231,15 +231,24 @@ theorem exemplos_contra_uniao :
     contribuicao 5000 = 700 ∧ Rpps.faixas 5000 = 626893 / 1250 ∧
     contribuicao 40000 = 5850 ∧ Rpps.faixas 40000 = 15857841 / 2500 := by native_decide
 
-/-- **Achado.** Acima de R$ 25.500 por mês, o servidor baiano paga menos que o da União. A Bahia
-tem déficit (o STF, na ADI 6122, aceitou os 14% justamente por isso), e a EC 103 (art. 9º, § 4º)
-diz que, com déficit, a alíquota não pode ser menor que a da União. **Nossa leitura** compara o
-valor em cada salário. -/
+/-- **Tabela da Bahia × tabela da União:** acima de R$ 25.500 por mês, o servidor baiano paga menos que
+o da União. A Bahia tem déficit (o STF, na ADI 6122, aceitou os 14% justamente por isso), e a EC 103
+(art. 9º, § 4º) não a deixa cobrar menos que a União, mas a conta não é salário a salário
+(`cumpre_o_piso`). -/
 theorem abaixo_da_uniao (s : Rat) (h : 25500 ≤ s) : contribuicao s < Rpps.faixas s := by
   simp only [contribuicao, Rpps.faixas, Inss.faixas, Inss.descontoMaximo, Inss.minimo, Inss.fim2,
     Inss.fim3, Inss.teto, Rpps.fim5, Rpps.fim6, Rpps.fim7]
   repeat' split
   all_goals grind
+
+/-- **Provado: a Bahia cumpre o piso da EC 103**, qualquer que seja a folha. Pela Portaria MTP
+1.467/2022 (art. 11, § 1º, II), a tabela tem de arrecadar, de todos juntos, pelo menos o que 14%
+arrecadariam; a da Bahia já cobra 14% ou mais de cada um. -/
+theorem cumpre_o_piso (folha : List Rat) : Rpps.tabelaVale contribuicao folha := by
+  apply Rpps.vale_se_cada_um_paga_14
+  intro s _
+  simp only [contribuicao]
+  split <;> grind
 
 /-- Art. 68: o Estado paga 28% sobre a folha. Fica sempre entre uma e duas vezes o que o servidor
 paga (Lei 9.717, art. 2º). -/

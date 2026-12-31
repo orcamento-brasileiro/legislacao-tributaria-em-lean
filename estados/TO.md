@@ -1,7 +1,7 @@
 # Tocantins: as regras fiscais em Lean
 
 Módulo: [Legislacao/Estados/TO.lean](../Legislacao/Estados/TO.lean). 30 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Legislacao/Estados/TO.lean` em 15/12/2026. Numa cópia, dois
+`axiom`. Conferido com `lake env lean Legislacao/Estados/TO.lean` em 31/12/2026. Numa cópia, dois
 teoremas falsos foram recusados: a herança de R$ 100 mil pagando R$ 4.000 (`native_decide`) e "a lei
 cobra mais que as faixas" a partir de R$ 20 mil, em vez de R$ 25 mil (`grind`).
 
@@ -78,12 +78,13 @@ mais importam (4.141, 5.039 e 5.061) também no PDF de cada uma. Não usamos o s
     começa acima de R$ 25 mil. Uma doação de R$ 10 mil não é isenta e não tem alíquota na lei.
     *(Achado; não sabemos o que a Sefaz cobra.)*
 
-11. **Previdência: o Estado passa do dobro no professor.** Servidor 14%; o Estado, 20,20% no plano
+11. **Previdência: no professor, o Estado põe mais que o dobro.** Servidor 14%; o Estado, 20,20% no plano
     capitalizado e 28% no de repartição, mais 8% para professores e servidores da Unitins (Lei
-    4.924/2025). A Lei 9.717 limita o ente ao dobro do servidor (28%): com o professor, 36%. Num
-    salário de R$ 6 mil, R$ 2.160 do Estado e R$ 840 do professor. A lei chama os 8% de
-    "suplementar"; as regras federais tratam essa alíquota à parte. *(Fica a pergunta.)* E, como no
-    Pará e no Amapá, os 14% fixos ficam abaixo da União acima de R$ 21.245,97.
+    4.924/2025). Num salário de R$ 6 mil, R$ 2.160 do Estado e R$ 840 do professor. A Lei 9.717
+    limita o ente ao dobro do servidor, mas a lei chama os 8% de "suplementar", e a alíquota
+    suplementar não entra nesse limite ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11,
+    § 4º). Como no Pará e no Amapá, os 14% fixos ficam abaixo da União acima de R$ 21.245,97, o que a
+    mesma portaria aceita.
 
 12. **Contas de 2025: acima do alerta, abaixo da meta.** Pessoal do Executivo em 44,31% da receita:
     passou do limite de alerta (44,1%), abaixo do prudencial (46,55%); em 2024 eram 46,32%. Dívida

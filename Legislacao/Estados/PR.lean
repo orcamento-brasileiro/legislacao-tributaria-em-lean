@@ -242,7 +242,8 @@ theorem aposentados :
 /-- **14% único × tabela da União.** A EC 103 (art. 9º, § 4º) proíbe o estado com déficit de
 cobrar do servidor "alíquota inferior à da contribuição dos servidores da União". A União cobra
 14% com reduções e aumentos por faixa. Quem ganha até R$ 21.245,97 paga mais no Paraná; quem
-ganha mais, paga menos. No teto (R$ 46.366,19), R$ 1.061,45 a menos por mês. -/
+ganha mais, paga menos. No teto (R$ 46.366,19), R$ 1.061,45 a menos por mês. O Paraná cumpre: pela
+Portaria MTP 1.467/2022, alíquota única de 14% basta (`Rpps.pisoDoEnte`). -/
 theorem quem_paga_menos :
     let corte : Rat := 10622987 / 500
     ativo corte = Rpps.faixas corte ∧

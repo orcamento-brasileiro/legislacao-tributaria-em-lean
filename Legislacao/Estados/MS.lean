@@ -14,7 +14,8 @@ Secretaria de Governo, `aacpdappls.net.ms.gov.br`), que marca o revogado com `<s
 avisa com "OBS" quando um texto ainda vai valer (detalhes e links em `estados/MS.md`).
 
 - **ICMS, IPVA e ITCD:** Lei 1.810/1997 (Código Tributário), arts. 41 e 41-A (ICMS), 126 e 129
-  (ITCD), 152 a 157 (IPVA). Com as Leis 6.654, de 25/11/2026 (IPVA), e 6.666, de 10/12/2026 (ICMS).
+  (ITCD), 152 a 157 (IPVA). Com as Leis 6.654, de 25/11/2026 (IPVA), 6.666, de 10/12/2026 (ICMS), e
+  6.678, de 16/12/2026 (ITCD), esta lida em 31/12/2026 no Diário Oficial de 17/12/2026.
 - **Previdência:** Lei 3.150/2005, arts. 19-A, 19-C, 22-A e 23 (LC 274/2020, Lei 6.339/2024).
 - **Dados:** Siconfi (Tesouro), RGF do 3º quadrimestre e RREO Anexo 14 de 2025.
 
@@ -162,14 +163,20 @@ theorem degrau_15_anos : ipvaLei 2027 .carro false 15 15000 = 450 ∧
 /-- Pessoa com deficiência: R$ 1.200 no carro de R$ 100 mil em 2027 (sem degrau de valor). -/
 theorem pcd : ipvaLei 2027 .carro true 3 100000 = 1200 := by native_decide
 
-/-! ## 3. ITCD (Lei 1.810/1997, arts. 126 e 129) -/
+/-! ## 3. ITCD (Lei 1.810/1997, arts. 126, 127-B e 129)
+
+A Lei 6.678, de 16/12/2026, troca a alíquota única por faixas, para o que acontecer a partir de
+1º/4/2027 (art. 5º, II). O texto compilado do Governo anota 1º/1/2027; seguimos o Diário Oficial. -/
+
+/-! ### Até 31/3/2027 -/
 
 /-- Art. 129: 6% na herança, 3% na doação. Uma alíquota só em cada caso. -/
 def itcdHeranca (q : Rat) : Rat := 6/100 * q
 def itcdDoacao (d : Rat) : Rat := 3/100 * d
 
-/-- **Achado (nossa leitura): o MS não cumpre a progressividade da EC 132.** Dividir a herança não
-muda o imposto. -/
+/-- **Achado (nossa leitura): até 31/3/2027, o MS não cumpre a progressividade da EC 132.** Dividir a
+herança não muda o imposto. A Lei 6.678 corrige isso a partir de 1º/4/2027
+(`progressivo_em_2027`). -/
 theorem nao_progressivo (b : Rat) (n : Nat) (hn : 0 < n) :
     n * itcdHeranca (b / n) = itcdHeranca b := by
   simp only [itcdHeranca]
@@ -180,32 +187,99 @@ theorem cabe_no_teto (b : Rat) (h : 0 ≤ b) :
     itcdHeranca b ≤ 8/100 * b ∧ itcdDoacao b ≤ 8/100 * b := by
   simp only [itcdHeranca, itcdDoacao]; constructor <;> grind
 
-/-- Art. 126, III e § 4º: herança de até R$ 100 mil por herdeiro, isenta. -/
+/-- Art. 126, III e § 4º: herança de até R$ 100 mil por herdeiro, isenta. Até 31/3/2027. -/
 def heranca (q : Rat) : Rat := if q ≤ 100000 then 0 else itcdHeranca q
 
-/-- **Degrau da herança:** R$ 100.000 não pagam; R$ 100.000,01 pagam R$ 6.000. -/
+/-- **Degrau da herança, até 31/3/2027:** R$ 100.000 não pagam; R$ 100.000,01 pagam R$ 6.000. -/
 theorem degrau_heranca : heranca 100000 = 0 ∧ heranca (10000001/100) > 6000 := by native_decide
 
 /-- Art. 126, I e §§ 1º a 3º: doação de até R$ 100 mil, isenta. Nas doações "sucessivas" (mesmo
-doador e donatário, no mesmo ano civil), a que passa do limite paga só sobre o excesso. -/
+doador e donatário, no mesmo ano civil), a que passa do limite paga só sobre o excesso. Até
+31/3/2027. -/
 def doacaoUnica (d : Rat) : Rat := if d ≤ 100000 then 0 else itcdDoacao d
 
 /-- A doação que vem depois de outras no mesmo ano: paga só sobre o que passa de R$ 100 mil. -/
 def doacaoSucessiva (jaDoado d : Rat) : Rat :=
   itcdDoacao (max 0 (jaDoado + d - max jaDoado 100000))
 
-/-- **Achado: aqui fatiar compensa, o contrário do que a LC 227 quer.** R$ 150 mil de uma vez pagam
-R$ 4.500; em duas doações no mesmo ano (R$ 100 mil e R$ 50 mil), pagam R$ 1.500. E se a segunda cair
-no ano seguinte, nada. -/
+/-- **Achado: até 31/3/2027, fatiar compensa, o contrário do que a LC 227 quer.** R$ 150 mil de uma
+vez pagam R$ 4.500; em duas doações no mesmo ano (R$ 100 mil e R$ 50 mil), pagam R$ 1.500. E se a
+segunda cair no ano seguinte, nada. A Lei 6.678 fecha isso dentro de 12 meses
+(`fatiar_em_doze_meses`). -/
 theorem fatiar_compensa :
     doacaoUnica 150000 = 4500 ∧
     doacaoUnica 100000 + doacaoSucessiva 100000 50000 = 1500 ∧
     doacaoUnica 100000 + doacaoUnica 50000 = 0 := by native_decide
 
-/-- Herança de R$ 1 milhão para um herdeiro: R$ 60 mil no MS, R$ 12.030,50 no MT, R$ 63.500 em
-Goiás. -/
+/-! ### Desde 1º/4/2027 (Lei 6.678/2026) -/
+
+/-- Art. 129, § 1º: na herança, 2% até R$ 50 mil, 4% de R$ 50 mil a R$ 100 mil e 6% acima, cada
+alíquota só no seu pedaço. Conta o que cada herdeiro recebe (§ 4º, I). -/
+def faixasHeranca2027 (q : Rat) : Rat :=
+  Patrimonio.porFaixas 0 [(50000, 2/100), (100000, 4/100)] (6/100) q
+
+/-- Art. 129, § 2º: na doação, 1%, 2% e 3%, nos mesmos pedaços. Conta o que a pessoa recebe de cada
+doador (§ 4º, II). -/
+def faixasDoacao2027 (d : Rat) : Rat :=
+  Patrimonio.porFaixas 0 [(50000, 1/100), (100000, 2/100)] (3/100) d
+
+/-- A isenção até R$ 100 mil continua (art. 126, I e III, e § 4º). Quem passa dela paga desde o
+primeiro real: na doação a lei diz isso (§ 2º); na herança é **nossa leitura**, porque a isenção é
+para "valores [que] não ultrapassem" o limite, e não para o pedaço até ele. -/
+def heranca2027 (q : Rat) : Rat := if q ≤ 100000 then 0 else faixasHeranca2027 q
+def doacao2027 (d : Rat) : Rat := if d ≤ 100000 then 0 else faixasDoacao2027 d
+
+/-- **O que muda em dinheiro:** acima de R$ 100 mil, toda herança paga R$ 3.000 a menos e toda doação
+R$ 1.500 a menos, seja qual for o tamanho. Até R$ 100 mil, continua zero. -/
+theorem queda_fixa_em_2027 (x : Rat) (h : 100000 < x) :
+    heranca x - heranca2027 x = 3000 ∧ doacaoUnica x - doacao2027 x = 1500 := by
+  have : ¬ x ≤ 100000 := by grind
+  simp only [heranca, heranca2027, doacaoUnica, doacao2027, itcdHeranca, itcdDoacao,
+    faixasHeranca2027, faixasDoacao2027, Patrimonio.porFaixas, this, ite_false]
+  constructor <;> grind
+
+/-- **Agora dividir muda o imposto:** R$ 1 milhão para um herdeiro só paga R$ 57.000; para quatro,
+R$ 48.000. É a progressividade por quinhão da EC 132. -/
+theorem progressivo_em_2027 :
+    heranca2027 1000000 = 57000 ∧ 4 * heranca2027 250000 = 48000 := by native_decide
+
+/-- **O degrau continua, pela metade:** R$ 100.000 não pagam; com R$ 0,01 a mais, a herança paga
+R$ 3.000 e a doação, R$ 1.500. -/
+theorem degrau_em_2027 :
+    heranca2027 100000 = 0 ∧ heranca2027 (10000001/100) > 3000 ∧
+    doacao2027 100000 = 0 ∧ doacao2027 (10000001/100) > 1500 := by native_decide
+
+/-- Art. 127-B: as doações do mesmo doador à mesma pessoa em 12 meses são somadas, e do imposto se
+desconta o que já foi pago. **Provado:** dentro de 12 meses, fatiar não muda nada, em quantas partes
+for. -/
+theorem fatiar_em_doze_meses (ds : List Rat) :
+    (Patrimonio.pagamentos doacao2027 0 ds).sum = doacao2027 ds.sum := by
+  have z : doacao2027 0 = 0 := by native_decide
+  rw [Patrimonio.fatiar_nao_adianta, z, show (0 : Rat) + ds.sum = ds.sum by grind]
+  grind
+
+/-- R$ 150 mil pagam R$ 3.000 de uma vez ou em duas doações (R$ 100 mil e R$ 50 mil) em 12 meses. Com
+mais de 12 meses entre as duas, continuam sem pagar nada. A lei só soma doações feitas desde 1º/4/2027
+(art. 2º): as de antes não contam. -/
+theorem exemplo_doze_meses :
+    doacao2027 150000 = 3000 ∧ Patrimonio.pagamentos doacao2027 0 [100000, 50000] = [0, 3000] ∧
+    doacao2027 100000 + doacao2027 50000 = 0 := by native_decide
+
+/-- As faixas novas nunca passam de 6%, abaixo do teto de 8% do Senado. -/
+theorem cabe_no_teto_em_2027 (b : Rat) :
+    faixasHeranca2027 b ≤ 6/100 * max 0 b ∧ faixasDoacao2027 b ≤ 3/100 * max 0 b := by
+  have h := Patrimonio.respeita_teto (6/100) [(50000, 2/100), (100000, 4/100)] 0 (6/100) b
+    (by simp only [Patrimonio.Valida]; native_decide) (by grind) (by grind)
+  have d := Patrimonio.respeita_teto (3/100) [(50000, 1/100), (100000, 2/100)] 0 (3/100) b
+    (by simp only [Patrimonio.Valida]; native_decide) (by grind) (by grind)
+  rw [show b - 0 = b by grind] at h d
+  exact ⟨h, d⟩
+
+/-- Herança de R$ 1 milhão para um herdeiro: no MS, R$ 60 mil até 31/3/2027 e R$ 57 mil depois;
+R$ 12.030,50 no MT; R$ 63.500 em Goiás. -/
 theorem um_milhao :
-    heranca 1000000 = 60000 ∧ MT.heranca 1000000 < 12031 ∧ GO.itcd false 1000000 = 63500 := by
+    heranca 1000000 = 60000 ∧ heranca2027 1000000 = 57000 ∧
+    MT.heranca 1000000 < 12031 ∧ GO.itcd false 1000000 = 63500 := by
   native_decide
 
 /-! ## 4. Previdência dos servidores (Lei 3.150/2005) -/

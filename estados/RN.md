@@ -1,7 +1,7 @@
 # Rio Grande do Norte: as regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/RN.lean](../Legislacao/Estados/RN.lean). 29 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Legislacao/Estados/RN.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/RN.lean](../Legislacao/Estados/RN.lean). 30 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/RN.lean` em 31/12/2026. Um teorema falso
 numa cópia (herança de R$ 1 milhão paga R$ 30.000) foi recusado.
 
 Todos os textos vêm do site da Assembleia Legislativa, em PDF. O site da Secretaria da Fazenda
@@ -98,10 +98,13 @@ artigo foi remontado lei a lei, da mais antiga que achamos para a mais nova.
   Estado paga 26% em 2025, 27% em 2026 e 28% de 2027 em diante.
 - **Em dinheiro:** quem ganha R$ 3 mil paga R$ 330 (Piauí R$ 420; União e Maranhão R$ 248,60). O
   aposentado de R$ 5 mil paga R$ 210 (Piauí R$ 473,06; Ceará R$ 246,12).
-- **Nossa leitura:** no topo, o servidor paga menos que na União (no teto, R$ 7.429,90 contra
-  R$ 7.552,71). A EC 103 (art. 9º, § 4º) não deixa quem tem déficit cobrar menos que a União.
-- **Nossa leitura:** para quem ganha R$ 3 mil, o Estado põe R$ 780, mais que o dobro dos R$ 330 do
-  servidor; a Lei 9.717 limita ao dobro, mas fala do total da folha, que não conferimos.
+- No topo, o servidor paga menos que na União (no teto, R$ 7.429,90 contra R$ 7.552,71). Para quem
+  ganha R$ 3 mil, o Estado põe R$ 780, mais que o dobro dos R$ 330 do servidor.
+- **O órgão diz** ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+  nenhuma dessas contas é salário a salário. Com déficit, a tabela tem de arrecadar, de todos juntos,
+  pelo menos o que 14% arrecadariam; e o limite do dobro também é da soma. No RN, quem ganha até
+  R$ 15.800 paga menos de 14%, e quem ganha mais paga mais (provado). O resultado depende da folha, que
+  não temos.
 
 **9. Saúde e educação em 2025.** Saúde: 12,37% (mínimo 12%), folga de uns R$ 63 a 68 milhões num
 gasto de R$ 2,2 bilhões. Educação: 27,46%. Resultado primário de R$ 761 milhões, acima da meta de

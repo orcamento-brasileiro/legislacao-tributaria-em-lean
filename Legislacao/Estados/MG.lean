@@ -285,16 +285,25 @@ theorem exemplos_contra_uniao :
     faixas 5000 = 630 ∧ Rpps.faixas 5000 = 626893 / 1250 ∧
     faixas 40000 = 62219947 / 10000 ∧ Rpps.faixas 40000 = 15857841 / 2500 := by native_decide
 
-/-- **Achado.** Acima de R$ 36 mil por mês, o servidor de Minas paga menos que o da União,
-mesmo com os valores de 2020 da tabela (corrigidos, as faixas sobem e ele pagaria ainda menos).
-A própria LC 64 (art. 28, § 2º) e a EC 103 (art. 9º, § 4º) dizem que o estado com déficit não
-pode cobrar alíquota menor que a da União. **Nossa leitura** compara o valor pago em cada salário;
-a emenda não diz como comparar tabelas diferentes. -/
+/-- **Tabela de Minas × tabela da União:** acima de R$ 36 mil por mês, o servidor de Minas paga menos
+que o da União, mesmo com os valores de 2020 da tabela (corrigidos, as faixas sobem e ele pagaria
+ainda menos). A própria LC 64 (art. 28, § 2º) e a EC 103 (art. 9º, § 4º) dizem que o estado com
+déficit não pode cobrar alíquota menor que a da União, mas a conta não é salário a salário
+(`quando_chega_a_14`). -/
 theorem abaixo_da_uniao (s : Rat) (h : 36000 ≤ s) : faixas s < Rpps.faixas s := by
   simp only [faixas, Rpps.faixas, Inss.faixas, Inss.descontoMaximo, Inss.minimo, Inss.fim2,
     Inss.fim3, Inss.teto, Rpps.fim5, Rpps.fim6, Rpps.fim7]
   repeat' split
   all_goals grind
+
+/-- **Onde a tabela chega a 14%:** quem ganha até R$ 8.900 paga menos de 14% do salário; quem ganha
+R$ 8.901 ou mais, mais de 14%. É o que importa para o piso da EC 103: pela Portaria MTP 1.467/2022
+(art. 11, § 1º, II), a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam
+(`Rpps.tabelaVale`). Depende de quantos ganham de cada lado; não temos a folha para fazer a conta. -/
+theorem quando_chega_a_14 (s : Rat) (h0 : 0 < s) :
+    (s ≤ 8900 → faixas s < 14/100 * s) ∧ (8901 ≤ s → 14/100 * s < faixas s) := by
+  simp only [faixas]
+  constructor <;> intro h <;> (repeat' split) <;> grind
 
 /-- Em R$ 35.900 ainda paga mais: o cruzamento fica perto de R$ 35.962. -/
 theorem ainda_acima_em_35900 : Rpps.faixas 35900 < faixas 35900 := by native_decide

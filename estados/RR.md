@@ -1,7 +1,7 @@
 # Roraima: as regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/RR.lean](../Legislacao/Estados/RR.lean). 24 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Legislacao/Estados/RR.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/RR.lean](../Legislacao/Estados/RR.lean). 25 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/RR.lean` em 31/12/2026. Um teorema falso
 numa cópia (o servidor de R$ 5 mil pagando R$ 500 em vez de R$ 550) foi recusado.
 
 As leis tributárias foram lidas em 15/12/2026 nos PDFs consolidados da Sefaz-RR. O PDF do Código
@@ -39,11 +39,12 @@ A lei da previdência veio do SAPL da Assembleia (PDF digitalizado, lido como im
 - **Em dinheiro:** no teto do INSS (R$ 8.475,55), o servidor de Roraima paga R$ 954,57 e o empregado
   do setor privado, R$ 988,09. Entre uns R$ 6.940 e R$ 8.755 de salário, o servidor paga menos.
   Com R$ 5 mil, paga mais (R$ 550 contra R$ 501,51).
-- **Nossa leitura:** a EC 103 (art. 9º, § 4º) não deixa a alíquota do Estado ficar abaixo da do INSS
-  nem quando não há déficit atuarial. Nos salários altos, Roraima também fica abaixo da União: com
-  R$ 40 mil, R$ 5.127,50 contra R$ 6.343,14. Isso só seria permitido sem déficit atuarial, o que não
-  conferimos. Os dois fundos fecharam 2025 no positivo pelo RREO (R$ 306 milhões e R$ 256 milhões),
-  mas esse é o resultado do ano, não o atuarial.
+- **O órgão diz** ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+  a conta do piso da EC 103 é da soma de todos. Sem déficit atuarial, a tabela tem de arrecadar pelo
+  menos o que as faixas do INSS arrecadariam; não temos a folha para conferir. Com déficit, pelo menos
+  o que 14% arrecadariam, e a de Roraima não chegaria: ninguém paga 14% (provado). Com R$ 40 mil, são
+  R$ 5.127,50, contra R$ 6.343,14 na União. Não sabemos se há déficit atuarial. Os dois
+  fundos fecharam 2025 no positivo pelo RREO (R$ 306 milhões e R$ 256 milhões), mas esse é o resultado do ano, não o atuarial.
 
 **3. Aposentado: a lei não diz como aplicar a tabela.** Ele paga sobre o que passa do teto do INSS
 (art. 127-A, § 5º, e 127-B), "com percentual de alíquota igual" ao dos ativos. O aposentado de R$ 10
