@@ -5,7 +5,9 @@ rótulo como ``art9``, ``art9.§3``, ``art2.VI`` ou ``art7.§1.IV``. O rótulo d
 é só o texto do caput, sem os parágrafos.
 
 A comparação ignora maiúsculas, acentos, espaços e pontuação: só as letras e os números contam.
-O que estiver entre aspas (a nova redação de outra lei) fica dentro do dispositivo que a cita.
+O que estiver entre aspas (a nova redação de outra lei) fica dentro do dispositivo que a cita. Só os
+vetos são procurados também ali dentro: ``art12/art33-C.II`` é o inciso II do art. 33-C da lei que o
+art. 12 muda.
 """
 
 from __future__ import annotations
@@ -99,22 +101,20 @@ def artigos(texto: str) -> dict[int, str]:
 
 
 _PADROES = [
-    ("par", re.compile(r"(?:(?<=[.:;] )|^)(§\s*(\d+)\s*[ºo°]?|Parágrafo único)\.?\s")),
-    ("inc", re.compile(r"(?:(?<=[.:;] )|(?<=; e )|(?<=; ou )|^)(" + ROMANOS + r")\s*[–—-]\s")),
+    ("par", re.compile(r"(?:(?<=[.:;] )|^)(§\s*(\d+)\s*[ºo°]?(-[A-Z]\b)?|Parágrafo único)\.?\s")),
+    ("inc", re.compile(r"(?:(?<=[.:;] )|(?<=; e )|(?<=; ou )|^)((?=[IVX])" + ROMANOS + r"(?:-[A-Z]\b)?)\s*[–—-]\s")),
     ("ali", re.compile(r"(?:(?<=[:;] )|(?<=; e )|(?<=; ou )|^)([a-z])\)\s")),
 ]
 
 
-def dispositivos(n: int, texto_artigo: str) -> dict[str, str]:
+def dispositivos(n: int | str, texto_artigo: str) -> dict[str, str]:
     """Rótulo -> texto do próprio dispositivo (sem os filhos)."""
     mascara = _sem_aspas(texto_artigo)
     marcas = []
     for tipo, padrao in _PADROES:
         for m in padrao.finditer(mascara):
-            if tipo == "inc" and not m.group(1):
-                continue
             if tipo == "par":
-                rot = "§u" if m.group(1).startswith("Par") else f"§{m.group(2)}"
+                rot = "§u" if m.group(1).startswith("Par") else f"§{m.group(2)}{m.group(3) or ''}"
             else:
                 rot = m.group(1)
             marcas.append((m.start(), tipo, rot))
@@ -137,9 +137,15 @@ def dispositivos(n: int, texto_artigo: str) -> dict[str, str]:
     return saida
 
 
+# O título do capítulo seguinte, que vem colado no último dispositivo do capítulo anterior.
+_TITULO_SEGUINTE = re.compile(
+    r"(?<=[.;:”)])\s+(?:CAP[IÍ]TULO|Capítulo|SE[CÇ][AÃ]O|Seção|T[IÍ]TULO|Título|LIVRO|Livro)\s+[IVXLC]+\b[^.;:“”]*$")
+
+
 def _sem_rotulo(s: str) -> str:
-    s = re.sub(r"^(Art\.?\s*\d+\s*[ºo°]?\.?|§\s*\d+\s*[ºo°]?\.?|Parágrafo único\.?|"
-               + ROMANOS + r"\s*[–—-]|[a-z]\))\s*", "", s.strip())
+    s = _TITULO_SEGUINTE.sub("", s.strip())
+    s = re.sub(r"^(Art\.?\s*\d+\s*[ºo°]?(?:-[A-Z]{1,2}\b)?\.?|§\s*\d+\s*[ºo°]?(?:-[A-Z]\b)?\.?|"
+               r"Parágrafo único\.?|" + ROMANOS + r"(?:-[A-Z]\b)?\s*[–—-]|[a-z]\))\s*", "", s.strip())
     # "(NR)" só avisa que é nova redação; o Diário Oficial às vezes esquece (como na EC 143/2026).
     return normalizar(re.sub(r"\(NR\)", " ", s))
 
@@ -152,9 +158,33 @@ def todos(texto: str) -> dict[str, str]:
     return saida
 
 
+def citados(texto: str) -> dict[str, str]:
+    """Os dispositivos das outras leis que esta muda, tirados do que está entre aspas."""
+    saida = {}
+    for n, t in artigos(texto).items():
+        mascara = _sem_aspas(t)
+        # Com maiúscula, "Art." começa um artigo; quem cita outro artigo escreve "art.".
+        inicios = [m for m in re.finditer(r"\bArt\.\s*(\d+)\s*[ºo°]?(-[A-Z]{1,2}\b)?", t)
+                   if not mascara[m.start():m.end()].strip()]
+        for i, m in enumerate(inicios):
+            fim = inicios[i + 1].start() if i + 1 < len(inicios) else len(t)
+            fora = re.search(r"\S", mascara[m.start():fim])  # onde as aspas fecham
+            trecho = t[m.start(): m.start() + fora.start() if fora else fim]
+            for rot, s in dispositivos(m.group(1) + (m.group(2) or ""), trecho).items():
+                saida[f"art{n}/{rot}"] = _sem_rotulo(s)
+    return saida
+
+
 def ancestrais(rotulo: str) -> list[str]:
     partes = rotulo.split(".")
     return [".".join(partes[:i]) for i in range(1, len(partes))]
+
+
+def _vetado(rotulo: str, enviado: str, publicados: dict[str, str]) -> bool:
+    if rotulo in publicados:
+        return publicados[rotulo] == "vetado" != enviado
+    # Se um ancestral foi vetado inteiro, o dispositivo some junto.
+    return any(publicados.get(x) == "vetado" for x in ancestrais(rotulo))
 
 
 def comparar(enviado: str, publicado: str) -> dict:
@@ -162,19 +192,16 @@ def comparar(enviado: str, publicado: str) -> dict:
     a, b = todos(enviado), todos(publicado)
     vetados, diferentes, iguais = [], [], []
     for rot, s in a.items():
-        if rot not in b:
-            # Se um ancestral foi vetado inteiro, o dispositivo some junto.
-            if any(b.get(x) == "vetado" for x in ancestrais(rot)):
-                vetados.append(rot)
-            else:
-                diferentes.append(rot)
-        elif b[rot] == "vetado" and s != "vetado":
+        if _vetado(rot, s, b):
             vetados.append(rot)
-        elif b[rot] == s:
+        elif b.get(rot) == s:
             iguais.append(rot)
         else:
             diferentes.append(rot)
     sobrando = [r for r in b if r not in a]
+    # Um veto dentro das aspas muda o artigo que cita, que já está em `diferentes`.
+    b_citados = citados(publicado)
+    vetados += [rot for rot, s in citados(enviado).items() if _vetado(rot, s, b_citados)]
     return {"vetados": vetados, "diferentes": diferentes + sobrando, "iguais": iguais,
             "artigos_enviados": len(artigos(enviado)), "artigos_publicados": len(artigos(publicado))}
 

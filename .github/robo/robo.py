@@ -13,7 +13,7 @@ Para cada pull request aberto com a etiqueta "proposta":
 5. fecha o aviso do radar de cada projeto juntado.
 
 Depois de juntar, continua olhando a lei: se o Congresso derrubar um veto, abre um aviso com o
-bloco que tinha saído.
+texto que voltou.
 
 Uso:  python robo.py            (no GitHub Actions, com GH_TOKEN)
       python robo.py --seco     (só mostra o que faria, sem escrever nada no GitHub)
@@ -97,7 +97,9 @@ def baixar(url: str, json_: bool = True, tentativas: int = 3, espera: int = 45):
             try:
                 return dados.decode("utf-8")
             except UnicodeDecodeError:
-                return dados.decode("latin-1")
+                # O Planalto. Em latin-1, as aspas curvas se perdem e o que muda em outra lei se
+                # mistura com a lei.
+                return dados.decode("cp1252", errors="replace")
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
@@ -294,15 +296,19 @@ def achar_lei(m: dict, norma: str | None) -> dict | None:
             achada = candidatas[max(notas)[1]]
     if not achada:
         return None
-    det = baixar(f"{SENADO}/legislacao/{achada['id']}") or {}
-    pubs = ((((det.get("DetalheDocumento") or {}).get("documentos") or {}).get("documento") or [{}])[0]
-            .get("publicacoes") or {}).get("publicacao") or []
+    pubs = publicacoes(baixar(f"{SENADO}/legislacao/{achada['id']}"))
     original = publicacao_original(pubs)
     dia, mes, ano = (original or {"data": achada["dataassinatura"]})["data"].split("/")
     return {"numero": int(achada["numero"]), "assinatura": achada["dataassinatura"], "nome": achada["normaNome"],
             "publicacao": [int(ano), int(mes), int(dia)], "senado": achada["id"],
             "binario": (original or {}).get("idBinario"),
             "retificacoes": sorted({p["data"] for p in pubs if p.get("tipo") == "RET"})}
+
+
+def publicacoes(ficha: dict | None) -> list[dict]:
+    """O que saiu no Diário Oficial sobre a lei, pela ficha dela no Senado."""
+    documentos = (((ficha or {}).get("DetalheDocumento") or {}).get("documentos") or {}).get("documento")
+    return ((documentos or [{}])[0].get("publicacoes") or {}).get("publicacao") or []
 
 
 def publicacao_original(pubs: list[dict]) -> dict | None:
@@ -699,29 +705,45 @@ def fechar_avisos(dias: int = 7) -> None:
 # ---------------------------------------------------------------- depois de juntar: vetos derrubados
 
 
+VETO_DERRUBADO = ("VEP", "VET")  # os tipos de publicação: veto rejeitado em parte ou inteiro
+
+
 def vigiar_vetos() -> None:
+    """Quando um veto cai, o que volta é publicado de novo, e o Senado põe essa publicação na ficha da
+    lei. Olha todas as leis, mesmo as que o robô anotou sem veto: a anotação pode ter falhado."""
     for mpath in sorted(RAIZ.glob("propostas/*/proposta.json")):
         m = json.loads(mpath.read_text())
         lei = m.get("lei")
-        if not lei or not lei.get("vetados"):
+        if not lei or not lei.get("senado") or m.get("tipo") == "emc":  # emenda não passa por veto
             continue
-        # O Planalto atualiza o texto quando um veto cai; a cópia do Diário Oficial não muda.
-        pagina = baixar_ou_nada(url_planalto(m, lei), json_=False)
-        if not pagina:
-            continue
-        cmp = texto.comparar((RAIZ / m["textoEnviado"]).read_text(), texto.html_para_texto(pagina))
-        voltaram = [d for d in lei["vetados"] if d in cmp["iguais"]]
-        if not voltaram:
-            continue
-        titulo = f"{lei['nome']}: veto derrubado ({', '.join(voltaram)})"
-        abertos = gh("issue", "list", "--state", "all", "--search", titulo, "--json", "title")
-        if titulo in abertos:
-            continue
-        corpo = [f"O Congresso derrubou o veto de {', '.join(voltaram)} da {lei['nome']}.",
-                 f"Texto: {url_planalto(m, lei)}", "",
-                 "O Lean foi ajustado à lei com os vetos. Vale ver se a parte que volta muda alguma conta."]
-        print(f"  aviso: {titulo}")
-        gh("issue", "create", "--title", titulo, "--body-file", "-", entrada="\n".join(corpo), escreve=True)
+        for p in publicacoes(baixar_ou_nada(f"{SENADO}/legislacao/{lei['senado']}")):
+            if p.get("tipo") not in VETO_DERRUBADO:
+                continue
+            dia = p.get("data") or "data não informada"
+            titulo = f"{lei['nome']}: veto derrubado (publicado em {dia})"
+            abertos = gh("issue", "list", "--state", "all", "--search", titulo, "--json", "title")
+            if titulo in abertos:
+                continue
+            url = f"https://legis.senado.leg.br/norma/{lei['senado']}"
+            if p.get("idBinario"):  # a ficha pode vir sem o texto
+                url += f"/publicacao/{p['idBinario']}"
+            enviado = (RAIZ / m["textoEnviado"]).read_text()
+            voltaram = que_voltaram(lei.get("vetados") or [], enviado, baixar_ou_nada(url, json_=False))
+            corpo = [f"O Congresso derrubou veto da {lei['nome']}. O que voltou saiu no Diário Oficial ({dia}):", url, ""]
+            if voltaram:
+                corpo += ["Vetos que o robô reconheceu nesse texto: " + ", ".join(voltaram), ""]
+            corpo += ["O Lean foi escrito com os vetos. Vale ler o texto e ver se o que volta muda alguma conta ou "
+                      "algum comentário em " + ", ".join(f"`{a}`" for a in m.get("modulos", [])) + "."]
+            print(f"  aviso: {titulo}")
+            gh("issue", "create", "--title", titulo, "--body-file", "-", entrada="\n".join(corpo), escreve=True)
+
+
+def que_voltaram(vetados: list[str], enviado: str, pagina: str | None) -> list[str]:
+    """Os dispositivos vetados cujo texto aparece na publicação do que voltou. É só uma ajuda para quem
+    lê o aviso: ele sai mesmo se nenhum for reconhecido."""
+    voltou = texto.normalizar(texto.html_para_texto(pagina or ""))
+    textos = {**texto.todos(enviado), **texto.citados(enviado)}
+    return [d for d in vetados if textos.get(d) and textos[d] in voltou]
 
 
 # ---------------------------------------------------------------- manter ligado
