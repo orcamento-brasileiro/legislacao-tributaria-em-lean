@@ -50,7 +50,8 @@ Depois da comparação, ele segue um de três caminhos:
 Se juntou algum pull request, ele roda o Lean na versão principal, com tudo junto. Se não passar, a
 rodada aparece como falha e o robô abre um aviso com o erro.
 
-Depois de juntar, ele continua olhando a lei. Se o Congresso derrubar um veto, ele abre um aviso.
+Depois de juntar, ele fecha o aviso do radar de onde o projeto veio e continua olhando a lei. Se o
+Congresso derrubar um veto, ele abre um aviso.
 
 O robô não usa inteligência artificial: só compara textos e preenche marcas. Quem escreve e ajusta o
 Lean é o escritor (o Claude, num servidor; veja `.github/escritor/README.md`).
@@ -62,8 +63,13 @@ todos: ele olha as votações do plenário da Câmara e o que o Senado aprovou (
 comissão que decide sozinha). Quando um projeto sobre imposto aparece ali e ainda não tem pull
 request, ele abre um aviso (issue) com a etiqueta `radar`, dizendo o que aconteceu e onde ver.
 
+Ele olha também as leis publicadas nos últimos 15 dias. Assim pega o que não viu nas votações, como a
+lei que nasce de um veto derrubado. O aviso leva o nome do projeto de onde a lei veio, e daí em diante
+o caminho é o mesmo; como a lei já saiu, o robô compara e junta logo na rodada seguinte.
+
 Quem lê o aviso decide: se valer a pena, escreve o Lean e abre o pull request do projeto; se não,
-fecha o aviso. Se o projeto andar de novo, o aviso reabre com a novidade. Projetos que já estão no
+fecha o aviso. O escritor faz isso sozinho quando não acha conta de imposto para escrever. Se o
+projeto andar de novo, o aviso reabre com a novidade e o escritor lê outra vez. Projetos que já estão no
 Lean de outro jeito ficam em `radar-ignorar.txt`.
 
 Todo aviso novo do radar já sai com a etiqueta `escrever`: o escritor de Lean lê o texto oficial e
