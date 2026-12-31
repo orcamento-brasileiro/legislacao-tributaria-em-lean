@@ -4,10 +4,11 @@ Para cada pull request aberto com a etiqueta "proposta":
 
 1. pergunta à Câmara e ao Senado em que pé está o projeto e troca a etiqueta de situação;
 2. escreve no PR cada votação nova, com o placar;
-3. quando o projeto vira lei, baixa o texto publicado no Diário Oficial e compara com o texto que foi à
-   sanção, dispositivo por dispositivo. Se os dispositivos de que o Lean depende estão iguais ou
-   vetados, tira os blocos vetados, põe a data de publicação, roda o Lean e, se passar, junta o PR.
-   Se algo de que o Lean depende mudou, não mexe: põe a etiqueta "precisa de revisão" e explica;
+3. quando o projeto vira lei, traz a versão principal para o ramo, baixa o texto publicado no Diário
+   Oficial e compara com o texto que foi à sanção, dispositivo por dispositivo. Se os dispositivos de
+   que o Lean depende saíram iguais, põe a data de publicação, roda o Lean e, se passar, junta o PR.
+   Se algum foi vetado ou mudou, ou se a versão principal mudou os mesmos trechos de uma regra, não
+   junta: põe a etiqueta "ajustar" e o escritor de Lean resolve;
 4. se juntou algum PR, roda o Lean na versão principal, com tudo junto. Se não passar, abre um aviso.
 
 Depois de juntar, continua olhando a lei: se o Congresso derrubar um veto, abre um aviso com o
@@ -53,9 +54,10 @@ SITUACOES = {
     "arquivado": "6a737d",
 }
 REVISAO = "precisa de revisão"
-AJUSTAR = "ajustar"  # a lei saiu diferente do projeto: o escritor ajusta o Lean ao texto publicado
+AJUSTAR = "ajustar"  # a lei saiu diferente, ou há conflito com a versão principal: o escritor ajusta o Lean
 PROPOSTA = "proposta"
 MARCA = "<!-- estado do robô: {} -->"
+QUEM = ("-c", "user.name=robo-propostas", "-c", "user.email=robo-propostas@users.noreply.github.com")
 
 SECO = False
 RAIZ = Path(__file__).resolve().parents[2]
@@ -375,13 +377,68 @@ def ler_manifesto(raiz: Path) -> tuple[Path, dict] | None:
     return (achados[0], json.loads(achados[0].read_text())) if achados else None
 
 
+# ---------------------------------------------------------------- a versão principal andou
+
+# Um conflito como o git escreve com merge.conflictStyle=diff3: o ramo, como era antes, a principal.
+_CONFLITO = re.compile(
+    r"^<{7} .*\n(?P<ramo>(?:.*\n)*?)\|{7} .*\n(?P<antes>(?:.*\n)*?)={7}\n(?P<principal>(?:.*\n)*?)>{7} .*\n", re.M)
+
+
+def juntar_imports(fonte: str) -> str | None:
+    """Resolve os conflitos que são só linhas de `import`: fica o que cada lado acrescentou e sai o que
+    cada lado tirou. A ordem dos `import` não muda nada no Lean. Se houver conflito em qualquer outra
+    coisa, devolve `None`: escolher entre duas regras não é trabalho do robô."""
+    so_imports = True
+
+    def resolver(c: re.Match) -> str:
+        nonlocal so_imports
+        ramo, antes, principal = (c[lado].splitlines() for lado in ("ramo", "antes", "principal"))
+        if any(l.strip() and not re.fullmatch(r"import [\w.]+\s*", l) for l in ramo + antes + principal):
+            so_imports = False
+            return c[0]
+        fica = [l for l in principal if l in ramo or l not in antes]
+        fica += [l for l in ramo if l not in antes and l not in principal]
+        return "".join(l + "\n" for l in fica)
+
+    novo, n = _CONFLITO.subn(resolver, fonte)
+    return novo if n and so_imports else None
+
+
+def trazer_principal(pasta: Path) -> list[str]:
+    """Junta a versão principal ao ramo, para o Lean rodar com as duas coisas e o GitHub conseguir
+    juntar depois. Devolve os arquivos em conflito que o robô não sabe resolver; nesse caso, o ramo
+    fica como estava."""
+    git("fetch", "origin", "main", cwd=pasta)
+    try:
+        git(*QUEM, "-c", "merge.conflictStyle=diff3", "merge", "--no-ff", "-m", "Traz a versão principal",
+            "origin/main", cwd=pasta)
+        return []
+    except RuntimeError:
+        abertos = git("diff", "--name-only", "--diff-filter=U", cwd=pasta).split()
+        if not abertos:  # falhou por outro motivo
+            raise
+    resolvidos = {a: juntar_imports((pasta / a).read_text()) if (pasta / a).is_file() else None for a in abertos}
+    na_regra = sorted(a for a, novo in resolvidos.items() if novo is None)
+    if na_regra:
+        git("merge", "--abort", cwd=pasta)
+        return na_regra
+    for a, novo in resolvidos.items():
+        (pasta / a).write_text(novo)
+    git("add", *abertos, cwd=pasta)
+    git(*QUEM, "commit", "--no-edit", cwd=pasta)
+    print("  conflito só nos imports, resolvido: " + ", ".join(abertos))
+    return []
+
+
 # ---------------------------------------------------------------- quando vira lei
 
 
-def aplicar_lei(pasta: Path, manifesto_path: Path, m: dict, lei: dict, publicado: str) -> dict:
+def aplicar_lei(pasta: Path, manifesto_path: Path, m: dict, lei: dict, publicado: str,
+                conflitos: list[str]) -> dict:
     """Compara o texto publicado com o enviado. Se nada de que o Lean depende foi vetado ou mudou,
-    põe a data e a situação nas marcas do projeto e roda o Lean. Se foi, guarda o texto publicado
-    em `publicado.txt` e devolve `ajustar`: o escritor ajusta o Lean à lei que saiu."""
+    põe a data e a situação nas marcas do projeto e roda o Lean. Se foi, ou se o ramo tem conflito
+    com a versão principal, guarda o texto publicado em `publicado.txt` e devolve `ajustar`: o
+    escritor ajusta o Lean à lei que saiu."""
     projeto = manifesto_path.parent.name
     enviado = (pasta / m["textoEnviado"]).read_text()
     cmp = texto.comparar(enviado, publicado)
@@ -390,14 +447,14 @@ def aplicar_lei(pasta: Path, manifesto_path: Path, m: dict, lei: dict, publicado
     deps = set().union(*(lean.dependencias(f, projeto) for f in fontes.values()))
     res = {"comparacao": cmp, "problemas": sorted(d for d in deps if d in cmp["diferentes"]),
            "vetados_no_lean": sorted({d for f in fontes.values() for d in lean.atingidos(f, projeto, cmp["vetados"])}),
-           "ajustar": False, "lean": None}
+           "conflitos": conflitos, "ajustar": False, "lean": None}
     if cmp["artigos_publicados"] == 0:
         res["problemas"] = ["não consegui ler os artigos do texto publicado"]
         return res
     m["lei"] = {**lei, "vetados": cmp["vetados"]}
     if m.get("ajustado"):  # o escritor já ajustou o Lean ao texto publicado (e o servidor conferiu)
         res["problemas"], res["vetados_no_lean"] = [], []
-    if res["problemas"] or res["vetados_no_lean"]:
+    if res["problemas"] or res["vetados_no_lean"] or res["conflitos"]:
         res["ajustar"] = True
         (manifesto_path.parent / "publicado.txt").write_text(publicado)
         manifesto_path.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
@@ -435,8 +492,13 @@ def relatorio(m: dict, lei: dict, res: dict) -> str:
         linhas += [f"O Diário Oficial publicou retificação em {', '.join(lei['retificacoes'])}. A comparação usa o "
                    "texto original; vale ler a retificação.", ""]
     if res["ajustar"]:
-        linhas += ["**Não juntei: a lei saiu diferente em pontos de que o Lean depende.** Pedi ao escritor "
-                   "para ajustar o Lean ao texto publicado (guardado em `publicado.txt`).", ""]
+        if res["problemas"] or res["vetados_no_lean"]:
+            linhas += ["**Não juntei: a lei saiu diferente em pontos de que o Lean depende.** Pedi ao escritor "
+                       "para ajustar o Lean ao texto publicado (guardado em `publicado.txt`).", ""]
+        if res["conflitos"]:
+            linhas += ["**Não juntei: a versão principal e este pull request mudaram os mesmos trechos** de "
+                       + ", ".join(f"`{a}`" for a in res["conflitos"]) + ". Pedi ao escritor para pôr as duas "
+                       "mudanças juntas.", ""]
         if res["vetados_no_lean"]:
             linhas += ["Vetados e usados pelo Lean: " + ", ".join(res["vetados_no_lean"]), ""]
         if res["problemas"]:
@@ -449,9 +511,9 @@ def relatorio(m: dict, lei: dict, res: dict) -> str:
                    + ", ".join(outros[:40]), ""]
     if res["lean"] is not None:
         if res["lean"]["ok"]:
-            linhas += ["O Lean passou com o texto da lei."]
+            linhas += ["O Lean passou com o texto da lei e a versão principal."]
         else:
-            linhas += ["**O Lean não passou com a data da lei.** Não juntei.", "",
+            linhas += ["**O Lean não passou com a data da lei e a versão principal.** Não juntei.", "",
                        "```", res["lean"]["saida"][-1500:], "```"]
     return "\n".join(linhas)
 
@@ -518,18 +580,21 @@ def virar_lei(pr: dict, pasta: Path, mpath: Path, m: dict, lei: dict, estado: di
         avisar(f"PR #{numero}: o texto da {lei['nome']} ainda não está disponível; tento na próxima rodada")
         return
     publicado, lei["fonte"] = achado_texto
-    res = aplicar_lei(pasta, mpath, m, lei, publicado)
+    conflitos = trazer_principal(pasta)
+    res = aplicar_lei(pasta, mpath, m, lei, publicado, conflitos)
     ok = not res["problemas"] and bool((res["lean"] or {}).get("ok"))
     if res["ajustar"] or ok:
         git("add", "-A", cwd=pasta, escreve=True)
         if git("status", "--porcelain", cwd=pasta).strip():
-            git("-c", "user.name=robo-propostas", "-c",
-                "user.email=robo-propostas@users.noreply.github.com", "commit", "-m",
+            git(*QUEM, "commit", "-m",
                 f"{m['nome']} virou a {lei['nome']}" + (" (texto publicado, falta ajustar)" if res["ajustar"] else ""),
                 cwd=pasta, escreve=True)
-            git("push", "origin", f"HEAD:{ramo}", cwd=pasta, escreve=True)
+        git("push", "origin", f"HEAD:{ramo}", cwd=pasta, escreve=True)
     fim = "ajustar" if res["ajustar"] else "pronto" if ok else "parei"
-    ja_contou = estado.get("relatorio") == f"{lei['numero']}:{fim}"
+    contado = f"{lei['numero']}:{fim}"
+    if res.get("conflitos"):  # se a versão principal andar de novo, o conflito é outro: pode pedir de novo
+        contado += ":" + git("rev-parse", "--short", "origin/main", cwd=pasta).strip()
+    ja_contou = estado.get("relatorio") == contado
     if fim == "ajustar":
         if ja_contou:  # o escritor já tentou e tirou a etiqueta: pedir de novo daria no mesmo
             print("  o escritor não conseguiu ajustar; espera alguém olhar")
@@ -537,7 +602,7 @@ def virar_lei(pr: dict, pasta: Path, mpath: Path, m: dict, lei: dict, estado: di
         gh("pr", "edit", str(numero), "--add-label", AJUSTAR, "--add-label", REVISAO, escreve=True)
     if not ja_contou:
         comentar(numero, relatorio(m, lei, res))
-        estado["relatorio"] = f"{lei['numero']}:{fim}"
+        estado["relatorio"] = contado
         gravar_estado(numero, pr["body"], estado)
     if fim == "ajustar":
         return
