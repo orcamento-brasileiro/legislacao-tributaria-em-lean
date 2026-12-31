@@ -1,0 +1,19 @@
+{
+  "nome": "PL 2331/2022",
+  "tipo": "lei",
+  "camara": 2432409,
+  "senado": {
+    "sigla": "PL",
+    "numero": 2331,
+    "ano": 2022
+  },
+  "ementa": "Dispõe sobre a oferta de serviços de vídeo sob demanda ao mercado brasileiro e cria nova modalidade de Contribuição para o Desenvolvimento da Indústria Cinematográfica Nacional (Condecine).",
+  "desde": "2026-12-31",
+  "textoEnviado": "propostas/pl-2331-2022/autografo.txt",
+  "fonteTexto": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/1f0882ff-d68f-400d-9df2-d25fefa5b4fc",
+  "modulos": [
+    "Legislacao/TaxasFederais.lean",
+    "Legislacao/Vigencia.lean"
+  ],
+  "juntarSozinho": true
+}

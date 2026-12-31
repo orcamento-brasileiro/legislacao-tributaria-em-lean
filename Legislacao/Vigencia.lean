@@ -43,6 +43,15 @@ theorem depois_da_publicacao (d : Data) (h : 1 ≤ d.mes ∧ d.mes ≤ 12) :
   simp only [decide_eq_true_eq]
   omega
 
+/-- "após decorrido 1 (um) ano de sua publicação oficial": a LC 95/1998, art. 8º, § 1º, conta o
+prazo com o dia da publicação e o último dia, e a lei vale no dia seguinte. Publicada em 29/12, o
+ano termina em 28/12 do ano seguinte e a lei vale em 29/12. (Uma lei de 29/2 cai num dia que não
+existe no ano seguinte; na comparação com `ateh`, ele fica entre 28/2 e 1º/3, então vale em 1º/3.) -/
+def umAnoApos (d : Data) : Data := ⟨d.ano + 1, d.mes, d.dia⟩
+
+/-- A Lei 15.616/2026 saiu em 29/12/2026 e diz que vale um ano depois: 29/12/2027. -/
+theorem lei15616 : umAnoApos ⟨2026, 12, 29⟩ = ⟨2027, 12, 29⟩ := by decide
+
 /-! ## Regra velha e regra nova
 
 Quando uma lei muda outra, as duas regras continuam valendo, cada uma no seu tempo: a velha até a
