@@ -179,7 +179,7 @@ def texto_aviso(projeto: str, ementa: str, eventos: list[dict], links: list[str]
     return "\n".join(linhas)
 
 
-def rodar(baixar, gh, raiz, dias: int, seco: bool) -> None:
+def rodar(baixar, gh, raiz, dias: int, seco: bool, chamar_escritor) -> None:
     fim = date.today()
     inicio = fim - timedelta(days=dias)
     eventos = eventos_camara(baixar, inicio, fim) + eventos_senado(baixar, inicio, fim) + eventos_leis(baixar, fim)
@@ -208,7 +208,8 @@ def rodar(baixar, gh, raiz, dias: int, seco: bool) -> None:
             if seco:
                 print("\n".join("    " + l for l in corpo.splitlines()[:12]))
             else:
-                gh("issue", "create", "--title", titulo, "--label", RADAR, "--label", ESCREVER, "--body-file", "-", entrada=corpo)
+                link = gh("issue", "create", "--title", titulo, "--label", RADAR, "--label", ESCREVER, "--body-file", "-", entrada=corpo)
+                chamar_escritor("avisos", int(link.strip().rsplit("/", 1)[1]))
             continue
         m = re.search(r"<!-- radar: (\[.*?\]) -->", aviso["body"] or "", re.S)
         vistos = set(json.loads(m.group(1))) if m else set()
@@ -225,6 +226,7 @@ def rodar(baixar, gh, raiz, dias: int, seco: bool) -> None:
             gh("issue", "reopen", str(aviso["number"]))
             if NAO_DEU in [e["name"] for e in aviso["labels"]]:  # o texto pode ter mudado: o escritor lê de novo
                 gh("issue", "edit", str(aviso["number"]), "--remove-label", NAO_DEU, "--add-label", ESCREVER)
+                chamar_escritor("avisos", aviso["number"])
         marca = MARCA.format(json.dumps(sorted(vistos | {e["id"] for e in novos})))
         corpo = re.sub(r"<!-- radar: .*? -->", lambda _: marca, aviso["body"], flags=re.S) if m \
             else (aviso["body"] or "") + "\n\n" + marca
