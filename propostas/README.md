@@ -23,20 +23,32 @@ vazia e vale a de hoje. Assim a mesma função responde por qualquer dia, antes 
 Três vezes por dia, o robô (`.github/robo/robo.py`) olha cada pull request com a etiqueta
 `proposta`:
 
-1. pergunta à Câmara e ao Senado em que pé está o projeto e troca a etiqueta;
+1. pergunta à Câmara e ao Senado em que pé está o projeto e troca a etiqueta (se um dos dois não
+   responder, não mexe em nada e tenta na próxima rodada);
 2. escreve no pull request cada votação nova, com o placar;
 3. quando o projeto vira lei, baixa o texto publicado no Diário Oficial (pela cópia do Senado; o
    Planalto fica de reserva) e compara com o texto que foi ao presidente, dispositivo por
    dispositivo (artigo, parágrafo, inciso, alínea).
 
-Depois da comparação, ele segue um de dois caminhos:
+Antes de comparar, ele traz a versão principal para o ramo do projeto, porque outras leis podem ter
+entrado nela desde que o pull request foi aberto. Se os dois mudaram a lista de `import`, ele mesmo
+resolve: ficam todos.
+
+Depois da comparação, ele segue um de três caminhos:
 
 - **Os dispositivos de que o Lean depende saíram iguais.** Ele preenche a data de publicação, roda
   o Lean e, se tudo passar, junta o pull request.
 - **Algum desses dispositivos foi vetado ou mudou.** Ele não junta. Guarda o texto publicado em
   `publicado.txt`, põe as etiquetas "ajustar" e "precisa de revisão" e chama o escritor de Lean, que
   ajusta o Lean à lei que saiu (onde houve veto, continua a regra de hoje). Na rodada seguinte, o
-  robô preenche a data e junta.
+  robô preenche a data e junta. Se o escritor não conseguir, o robô não pede de novo: alguém
+  precisa olhar (para tentar outra vez, é só pôr a etiqueta "ajustar").
+- **A versão principal mudou os mesmos trechos de uma regra.** O robô não escolhe entre duas regras:
+  também põe "ajustar" e "precisa de revisão", e o escritor põe as duas mudanças juntas. Se a versão
+  principal andar de novo e aparecer outro conflito, o robô pede outra vez.
+
+Se juntou algum pull request, ele roda o Lean na versão principal, com tudo junto. Se não passar, a
+rodada aparece como falha e o robô abre um aviso com o erro.
 
 Depois de juntar, ele continua olhando a lei. Se o Congresso derrubar um veto, ele abre um aviso.
 
@@ -103,5 +115,8 @@ publicação.
   aparece como "mudou" e, se o Lean depende dele, o robô pede revisão.
 - O radar não vê projeto aprovado numa comissão da Câmara que decide sozinha; ele aparece quando
   chegar ao Senado.
-- O robô acha a lei pela ementa. Se a ementa mudar muito na sanção, ele não acha e o pull request
-  fica em "esperando o presidente" até alguém olhar.
+- O robô acha a lei pelo número que o Senado põe na ficha do projeto. Enquanto o Senado não põe, ele
+  procura uma lei com a mesma ementa.
+- Se um pull request der erro, a rodada aparece como falha no GitHub. Um site do governo fora do ar
+  não conta como erro: vira só um aviso no resumo da rodada.
+- O GitHub às vezes pula um horário. As três rodadas por dia são o plano, não uma garantia.

@@ -58,7 +58,9 @@ def _sem_aspas(texto: str) -> str:
     nivel = 0  # aspas dentro de aspas: "na alínea “d” do inciso"
     for i, c in enumerate(texto):
         if c == "“":
-            nivel += 1
+            # “Art. começa um artigo citado novo. Se o anterior ficou sem fechar (acontece no Diário
+            # Oficial, como na EC 143/2026), recomeça a conta, senão o resto da lei some.
+            nivel = 1 if re.match(r"“\s*Art\.", texto[i:i + 12]) else nivel + 1
         if nivel:
             saida[i] = " "
         if c == "”":
@@ -73,7 +75,7 @@ def corpo(texto: str) -> str:
         return ""
     texto = texto[inicio.start():]
     fim = re.search(
-        r"\n\s*(?:CÂMARA DOS DEPUTADOS|SENADO FEDERAL|Brasília,|ANEXO\b)", texto
+        r"\n\s*(?:CÂMARA DOS DEPUTADOS|SENADO FEDERAL|Sala das Sessões|Brasília,|ANEXO\b)", texto
     )
     return texto[: fim.start()] if fim else texto
 
@@ -138,7 +140,8 @@ def dispositivos(n: int, texto_artigo: str) -> dict[str, str]:
 def _sem_rotulo(s: str) -> str:
     s = re.sub(r"^(Art\.?\s*\d+\s*[ºo°]?\.?|§\s*\d+\s*[ºo°]?\.?|Parágrafo único\.?|"
                + ROMANOS + r"\s*[–—-]|[a-z]\))\s*", "", s.strip())
-    return normalizar(s)
+    # "(NR)" só avisa que é nova redação; o Diário Oficial às vezes esquece (como na EC 143/2026).
+    return normalizar(re.sub(r"\(NR\)", " ", s))
 
 
 def todos(texto: str) -> dict[str, str]:
