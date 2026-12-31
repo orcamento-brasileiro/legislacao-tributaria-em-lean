@@ -15,5 +15,29 @@
     "Legislacao/TaxasFederais.lean",
     "Legislacao/Vigencia.lean"
   ],
-  "juntarSozinho": true
+  "juntarSozinho": true,
+  "lei": {
+    "numero": 15616,
+    "assinatura": "29/12/2026",
+    "nome": "Lei nº 15.616 de 29/12/2026",
+    "publicacao": [
+      2026,
+      12,
+      29
+    ],
+    "senado": "44774540",
+    "binario": "44776615",
+    "retificacoes": [],
+    "fonte": "https://legis.senado.leg.br/norma/44774540/publicacao/44776615",
+    "vetados": [
+      "art10.§2",
+      "art10.§3",
+      "art10.§3.I",
+      "art10.§3.II",
+      "art10.§6",
+      "art10.§7",
+      "art10.§8",
+      "art16.§6"
+    ]
+  }
 }
