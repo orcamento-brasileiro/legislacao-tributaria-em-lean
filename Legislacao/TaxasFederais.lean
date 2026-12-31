@@ -350,9 +350,9 @@ e paga transmitidos ao mesmo tempo, jornalismo, jogos, aulas, esporte e conteúd
 
 Começa "após decorrido 1 (um) ano de sua publicação oficial" (art. 18): `inicioVigenciaPl2331`. -/
 
-def situacaoPl2331 : String := "Lei nº 15.616 de 29/12/2026, com vetos parciais" -- @situacao pl-2331-2022
+def situacaoPl2331 : String := "Lei nº 15.616 de 29/12/2026, publicada em 29/12/2026" -- @situacao pl-2331-2022
 /-- Dia da publicação no Diário Oficial. -/
-def inicioPl2331 : Option Vigencia.Data := none -- @publicacao pl-2331-2022
+def inicioPl2331 : Option Vigencia.Data := some ⟨2026, 12, 29⟩ -- @publicacao pl-2331-2022
 
 -- @dispositivos pl-2331-2022: art18
 /-- Art. 18: vale no dia seguinte ao fim do prazo de um ano (`Vigencia.umAnoApos`). -/
