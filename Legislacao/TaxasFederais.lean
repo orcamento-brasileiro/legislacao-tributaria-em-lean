@@ -141,16 +141,8 @@ theorem norte_nordeste_exemplos :
     afrmmSe (naoIncideNorteNordeste ⟨2027, 2, 1⟩ .cabotagem true) .cabotagem 10000 = 800 := by
   native_decide
 
-/-- O adicional no dia `d`, com a não incidência do Norte e do Nordeste. -/
-def afrmmNoDia (d : Vigencia.Data) (n : Navegacao) (portoNorteNordeste : Bool) (frete : Rat) : Rat :=
-  afrmmSe (naoIncideNorteNordeste d n portoNorteNordeste) n frete
-
-/-- Diesel por rio até Manaus, frete de R$ 10.000: sem adicional até 8/1/2027; descarregado em
-1º/2/2027, R$ 4.000 (40%). -/
-theorem afrmm_no_dia_diesel :
-    afrmmNoDia ⟨2026, 6, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 0 ∧
-    afrmmNoDia ⟨2027, 2, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 4000 := by
-  native_decide
+/-! O adicional no dia `d` (`afrmmNoDia`) fica no fim do arquivo, junto com a mudança feita pelo
+PL 1.765/2019 (Lei 15.599/2026). -/
 
 /-! ## Fust e Funttel: telefone e internet (Leis 9.998 e 10.052, de 2000)
 
@@ -236,5 +228,91 @@ def condecineRemessa (v : Rat) : Rat := v * (11/100)
 
 /-- R$ 1 milhão pago a um estúdio de fora por um filme: R$ 110 mil de Condecine. -/
 theorem condecine_um_milhao : condecineRemessa 1000000 = 110000 := by native_decide
+
+/-! ## PL 1.765/2019 (Lei 15.599/2026): o longo curso do Norte e do Nordeste também fica sem adicional até 8/1/2027
+
+Mudança feita pelo PL 1.765/2019 na Lei 11.482/2007, art. 11, e na Lei 14.301/2022, art. 24. Texto
+lido em 31/12/2026: o autógrafo da Câmara de 15/7/2025
+(https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=2958792), vetado por inteiro
+em 6/8/2025 (Mensagem 1.091) e promulgado pelo presidente do Senado como Lei 15.599, de 28/12/2026,
+depois de o Congresso derrubar o veto, com o mesmo texto (Planalto, DOU de 29/12/2026). O que muda:
+- art. 2º: o art. 11 da Lei 11.482 passa a dizer que o prazo do art. 17 da Lei 9.432 "fica prorrogado
+  até 8 de janeiro de 2027 nas navegações de cabotagem, interior fluvial, longo curso e lacustre,
+  desde que a origem ou o destino final seja porto localizado na Região Norte ou Nordeste do País";
+- art. 3º: "Fica revogado o art. 24 da Lei nº 14.301", que dava o mesmo prazo sem o longo curso.
+
+Para a cabotagem e os rios, a data continua 8/1/2027; a novidade é o longo curso. Começa na data da
+publicação (art. 4º): `inicioPl1765`.
+
+Fora daqui: a LC 243/2026 (DOU de 31/12/2026) deu nova redação ao art. 24 da Lei 14.301, levando a
+não incidência da cabotagem, dos rios e dos lagos a 8/1/2032. Essa lei não está neste módulo: para
+descarregamentos depois de 8/1/2027, as contas abaixo não a consideram. -/
+
+def situacaoPl1765 : String := "virou a Lei nº 15.599 de 28/12/2026 (veto total derrubado)" -- @situacao pl-1765-2019
+/-- Art. 4º: vale na data da publicação. -/
+def inicioPl1765 : Option Vigencia.Data := none -- @publicacao pl-1765-2019
+
+-- @dispositivos pl-1765-2019: art2 art3
+/-- **Nossa leitura** (não é fato) do art. 11 da Lei 11.482 na redação da Lei 15.599/2026: o
+adicional não incide sobre a carga que sai de um porto do Norte ou do Nordeste ou chega a ele, em
+qualquer navegação (longo curso inclusive), até 8/1/2027. -/
+def naoIncideNorteNordestePl1765 (d : Vigencia.Data) (_n : Navegacao) (portoNorteNordeste : Bool) :
+    Bool :=
+  portoNorteNordeste && Vigencia.ateh ⟨1997, 1, 9⟩ d && Vigencia.ateh d ⟨2027, 1, 8⟩
+
+/-- Um navio que traz de Roterdã a Belém carga com R$ 100.000 de frete, descarregado em 5/1/2027:
+pela regra anterior, R$ 8.000 de adicional (8%); pela mudança da Lei 15.599, nada. De cada R$ 100 de
+frete, R$ 8 deixam de ser cobrados. Descarregado em 9/1/2027, depois do prazo, paga os R$ 8.000 nas
+duas regras. Um navio de Roterdã a Santos paga sempre. -/
+theorem pl1765_longo_curso :
+    afrmmSe (naoIncideNorteNordeste ⟨2027, 1, 5⟩ .longoCurso true) .longoCurso 100000 = 8000 ∧
+    afrmmSe (naoIncideNorteNordestePl1765 ⟨2027, 1, 5⟩ .longoCurso true) .longoCurso 100000 = 0 ∧
+    afrmmSe (naoIncideNorteNordestePl1765 ⟨2027, 1, 9⟩ .longoCurso true) .longoCurso 100000 = 8000 ∧
+    afrmmSe (naoIncideNorteNordestePl1765 ⟨2027, 1, 5⟩ .longoCurso false) .longoCurso 100000 = 8000 := by
+  native_decide
+
+/-- Fora do longo curso, nada muda: a cabotagem e os rios já não pagavam até 8/1/2027 pela Lei
+14.301, e continuam sem pagar até a mesma data pela Lei 11.482 na nova redação. -/
+theorem pl1765_cabotagem_igual (d : Vigencia.Data) (n : Navegacao) (p : Bool)
+    (h : n ≠ .longoCurso) :
+    naoIncideNorteNordestePl1765 d n p = naoIncideNorteNordeste d n p := by
+  have h07 : Vigencia.ateh d ⟨2007, 1, 8⟩ = true → Vigencia.ateh d ⟨2027, 1, 8⟩ = true := by
+    simp only [Vigencia.ateh, decide_eq_true_eq]; omega
+  unfold naoIncideNorteNordestePl1765 naoIncideNorteNordeste
+  cases n <;> simp at h ⊢ <;>
+    cases h1 : Vigencia.ateh d ⟨2007, 1, 8⟩ <;> cases h2 : Vigencia.ateh d ⟨2027, 1, 8⟩ <;> simp_all
+-- @fim
+
+/-- **Se o adicional não incide no dia `d`:** a regra anterior (`naoIncideNorteNordeste`, das Leis
+9.432, 11.482 e 14.301) até o início da mudança da Lei 15.599/2026; dali em diante, a dela. -/
+def naoIncideNorteNordesteNoDia (d : Vigencia.Data) (n : Navegacao) (portoNorteNordeste : Bool) :
+    Bool :=
+  Vigencia.desde inicioPl1765 d (naoIncideNorteNordestePl1765 d n portoNorteNordeste)
+    (naoIncideNorteNordeste d n portoNorteNordeste)
+
+/-- **O adicional no dia `d`**, com a não incidência do Norte e do Nordeste. -/
+def afrmmNoDia (d : Vigencia.Data) (n : Navegacao) (portoNorteNordeste : Bool) (frete : Rat) : Rat :=
+  afrmmSe (naoIncideNorteNordesteNoDia d n portoNorteNordeste) n frete
+
+/-- Antes do início da mudança da Lei 15.599/2026, vale a regra anterior. -/
+theorem pl1765_antes_vale_a_anterior (d : Vigencia.Data) (n : Navegacao) (p : Bool) (frete : Rat)
+    (h : Vigencia.antesDe inicioPl1765 d = true) :
+    afrmmNoDia d n p frete = afrmmSe (naoIncideNorteNordeste d n p) n frete := by
+  unfold afrmmNoDia naoIncideNorteNordesteNoDia
+  rw [Vigencia.desde_antesDe _ _ _ _ h]
+
+/-- Do início em diante, vale a regra da Lei 15.599/2026. -/
+theorem pl1765_depois_vale_a_nova (i d : Vigencia.Data) (n : Navegacao) (p : Bool) (frete : Rat)
+    (hi : inicioPl1765 = some i) (h : Vigencia.ateh i d = true) :
+    afrmmNoDia d n p frete = afrmmSe (naoIncideNorteNordestePl1765 d n p) n frete := by
+  unfold afrmmNoDia naoIncideNorteNordesteNoDia
+  rw [hi, Vigencia.desde_depois _ _ _ _ h]
+
+/-- Diesel por rio até Manaus, frete de R$ 10.000: sem adicional em 1º/6/2026; descarregado em
+1º/2/2027, depois do prazo, R$ 4.000 (40%). Os dois dias dão o mesmo valor nas duas regras. -/
+theorem afrmm_no_dia_diesel :
+    afrmmNoDia ⟨2026, 6, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 0 ∧
+    afrmmNoDia ⟨2027, 2, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 4000 := by
+  native_decide
 
 end TaxasFederais
