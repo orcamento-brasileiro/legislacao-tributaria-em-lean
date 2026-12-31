@@ -23,6 +23,7 @@ import Legislacao.Inss
 import Legislacao.PisCofins
 import Legislacao.Ipi
 import Legislacao.Importacao
+import Legislacao.RendaNaoResidentes
 import Legislacao.Iof
 import Legislacao.DeclaracaoAnual
 import Legislacao.Municipais
