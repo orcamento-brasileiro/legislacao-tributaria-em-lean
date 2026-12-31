@@ -14,5 +14,20 @@
   "modulos": [
     "Legislacao/TaxasFederais.lean"
   ],
-  "juntarSozinho": true
+  "juntarSozinho": true,
+  "lei": {
+    "numero": 15599,
+    "assinatura": "28/12/2026",
+    "nome": "Lei nº 15.599 de 28/12/2026",
+    "publicacao": [
+      2026,
+      12,
+      29
+    ],
+    "senado": "44752291",
+    "binario": "44763855",
+    "retificacoes": [],
+    "fonte": "https://legis.senado.leg.br/norma/44752291/publicacao/44763855",
+    "vetados": []
+  }
 }

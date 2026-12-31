@@ -248,9 +248,9 @@ Fora daqui: a LC 243/2026 (DOU de 31/12/2026) deu nova redação ao art. 24 da L
 não incidência da cabotagem, dos rios e dos lagos a 8/1/2032. Essa lei não está neste módulo: para
 descarregamentos depois de 8/1/2027, as contas abaixo não a consideram. -/
 
-def situacaoPl1765 : String := "virou a Lei nº 15.599 de 28/12/2026 (veto total derrubado)" -- @situacao pl-1765-2019
+def situacaoPl1765 : String := "Lei nº 15.599 de 28/12/2026, publicada em 29/12/2026" -- @situacao pl-1765-2019
 /-- Art. 4º: vale na data da publicação. -/
-def inicioPl1765 : Option Vigencia.Data := none -- @publicacao pl-1765-2019
+def inicioPl1765 : Option Vigencia.Data := some ⟨2026, 12, 29⟩ -- @publicacao pl-1765-2019
 
 -- @dispositivos pl-1765-2019: art2 art3
 /-- **Nossa leitura** (não é fato) do art. 11 da Lei 11.482 na redação da Lei 15.599/2026: o
