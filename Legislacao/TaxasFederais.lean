@@ -315,4 +315,183 @@ theorem afrmm_no_dia_diesel :
     afrmmNoDia ⟨2027, 2, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 4000 := by
   native_decide
 
+/-! ## PL 2.331/2022 (Lei 15.616/2026): Condecine sobre streaming
+
+Mudança feita pelo PL 2.331/2022 na MP 2.228-1/2001 (art. 12 do PL: arts. 32, IV; 33, IV e § 3º,
+III; 33-B; 33-C; 35, VI; 36, VIII; 40, V; e Anexo I). Texto lido em 31/12/2026: a lei publicada no
+Diário Oficial de 29/12/2026 (edição extra 244-C), em
+https://legis.senado.leg.br/norma/44774540/publicacao/44776615.
+
+Vetos no art. 12 (Mensagem 1.023/2026, em
+https://legis.senado.leg.br/norma/44775452/publicacao/44775464): art. 33-C, II, e art. 33-D,
+parágrafo único. As contas daqui não dependem deles: o limite de 60% está no caput do art. 33-C.
+
+O que muda:
+- art. 32, IV: novo fato gerador, "a prestação, ao mercado brasileiro, de serviço de vídeo sob
+  demanda, de plataforma de compartilhamento de conteúdo audiovisual e de televisão por aplicação de
+  internet", "não constituindo hipótese adicional de incidência da Condecine o pagamento, o crédito,
+  o emprego, a remessa ou a entrega, aos produtores, distribuidores ou intermediários no exterior";
+- art. 33-B: a base é "a receita bruta anual decorrente da prestação dos serviços", "incluídas as
+  receitas advindas da comercialização de publicidade", sem "os tributos indiretos sobre ela
+  incidentes", com as "alíquotas progressivas" do Anexo I;
+- Anexo I: vídeo sob demanda e televisão por aplicação de internet pagam 0% abaixo do teto do
+  Simples (LC 123/2006, art. 3º, II: R$ 4,8 milhões), 1,5% menos R$ 60 mil até 20 vezes esse teto
+  (R$ 96 milhões) e 3% menos R$ 1,2 milhão daí para cima; plataformas de compartilhamento pagam de
+  0,1% a 0,8%, em seis faixas;
+- art. 33-C: vídeo sob demanda e televisão por aplicação podem deduzir "até o limite de 60%" da
+  contribuição o que gastaram no ano anterior em direitos de "conteúdos brasileiros independentes"
+  (inciso I);
+- art. 40, V: a Condecine fica reduzida a "50%" quando o catálogo tem "mais de 50% (cinquenta por
+  cento) de conteúdo classificado como audiovisual brasileiro";
+- art. 33, § 3º, III, e art. 36, VIII: devida a cada ano, paga até 31 de março do ano seguinte.
+
+Ficam de fora da lei (art. 3º), entre outros: vídeo acessório a outro serviço, canais de TV aberta
+e paga transmitidos ao mesmo tempo, jornalismo, jogos, aulas, esporte e conteúdo religioso.
+
+Começa "após decorrido 1 (um) ano de sua publicação oficial" (art. 18): `inicioVigenciaPl2331`. -/
+
+def situacaoPl2331 : String := "Lei nº 15.616 de 29/12/2026, publicada em 29/12/2026" -- @situacao pl-2331-2022
+/-- Dia da publicação no Diário Oficial. -/
+def inicioPl2331 : Option Vigencia.Data := some ⟨2026, 12, 29⟩ -- @publicacao pl-2331-2022
+
+-- @dispositivos pl-2331-2022: art18
+/-- Art. 18: vale no dia seguinte ao fim do prazo de um ano (`Vigencia.umAnoApos`). -/
+def inicioVigenciaPl2331 : Option Vigencia.Data := inicioPl2331.map Vigencia.umAnoApos
+-- @fim
+
+-- @dispositivos pl-2331-2022: art12
+/-- Os três serviços do novo art. 32, IV, da MP 2.228-1. -/
+inductive ServicoInternet where
+  | videoSobDemanda
+  | tvPorAplicacao
+  | compartilhamento
+  deriving DecidableEq
+
+/-- O teto da receita bruta da empresa de pequeno porte (LC 123/2006, art. 3º, II), que o Anexo I
+usa como régua. -/
+def tetoSimples : Rat := 4800000
+
+/-- **Anexo I, "Tabela Progressiva Anual":** a Condecine do ano sobre a receita bruta `r` do serviço
+(art. 33-B), já sem os tributos indiretos. Alíquota vezes a receita, menos a parcela a deduzir. -/
+def condecineInternetTabela : ServicoInternet → Rat → Rat
+  | .compartilhamento, r =>
+    if r ≤ 4800000 then 0
+    else if r ≤ 24000000 then r * (1/1000) - 4800
+    else if r ≤ 100000000 then r * (2/1000) - 28800
+    else if r ≤ 250000000 then r * (4/1000) - 228800
+    else if r ≤ 350000000 then r * (6/1000) - 728800
+    else r * (8/1000) - 1428800
+  | _, r =>
+    if r < tetoSimples then 0
+    else if r < 20 * tetoSimples then r * (15/1000) - 60000
+    else r * (3/100) - 1200000
+
+/-- **Art. 40, V:** reduzida a 50% quando mais da metade do catálogo é conteúdo brasileiro (cada
+capítulo ou episódio conta como uma obra). -/
+def reducaoCatalogoBrasileiro (maisDaMetadeBrasileiro : Bool) (v : Rat) : Rat :=
+  if maisDaMetadeBrasileiro then v * (50/100) else v
+
+/-- **Art. 33-C, caput e I:** vídeo sob demanda e televisão por aplicação deduzem as despesas do ano
+anterior com conteúdo brasileiro independente, até 60% da contribuição devida. Plataformas de
+compartilhamento não deduzem. -/
+def deducaoPl2331 (s : ServicoInternet) (devida despesas : Rat) : Rat :=
+  if s = .compartilhamento then 0 else min despesas (devida * (60/100))
+
+/-- **Nossa leitura** (não é fato) do art. 33-B, do art. 33-C, do art. 40, V, e do Anexo I: a
+Condecine que o serviço `s` paga no ano sobre a receita bruta `r`, com `despesas` dedutíveis do ano
+anterior. Lemos que a redução do art. 40 vem antes e que a dedução de 60% é sobre o valor já
+reduzido; o texto não diz a ordem. -/
+def condecineInternet (s : ServicoInternet) (r despesas : Rat) (maisDaMetadeBrasileiro : Bool) :
+    Rat :=
+  let devida := reducaoCatalogoBrasileiro maisDaMetadeBrasileiro (condecineInternetTabela s r)
+  devida - deducaoPl2331 s devida despesas
+
+/-- **Nossa leitura** (não é fato) do art. 32, IV, parte final: o que o serviço paga ao exterior por
+filmes e séries que oferece deixa de pagar os 11% do parágrafo único do art. 32; o resto continua. -/
+def condecineRemessaPl2331 (doServicoInternet : Bool) (v : Rat) : Rat :=
+  if doServicoInternet then 0 else condecineRemessa v
+
+/-- **Abaixo do teto do Simples, zero:** um serviço de vídeo que fatura R$ 4 milhões por ano não paga. -/
+theorem pl2331_pequeno_nao_paga :
+    condecineInternet .videoSobDemanda 4000000 0 false = 0 ∧
+      condecineInternet .compartilhamento 4800000 0 false = 0 := by native_decide
+
+/-- **R$ 10 milhões de receita no ano:** 1,5% dá R$ 150 mil, menos R$ 60 mil: R$ 90 mil (R$ 0,90 de
+cada R$ 100). Com mais da metade do catálogo brasileiro, a metade: R$ 45 mil. -/
+theorem pl2331_dez_milhoes :
+    condecineInternet .videoSobDemanda 10000000 0 false = 90000 ∧
+      condecineInternet .videoSobDemanda 10000000 0 true = 45000 := by native_decide
+
+/-- **R$ 1 bilhão de receita no ano:** 3% dá R$ 30 milhões, menos R$ 1,2 milhão: R$ 28,8 milhões
+(R$ 2,88 de cada R$ 100). Se a empresa gastou R$ 20 milhões no ano anterior com produções
+brasileiras independentes, deduz só 60% de R$ 28,8 milhões (R$ 17,28 milhões) e paga R$ 11,52
+milhões. -/
+theorem pl2331_um_bilhao :
+    condecineInternet .videoSobDemanda 1000000000 0 false = 28800000 ∧
+      condecineInternet .videoSobDemanda 1000000000 20000000 false = 11520000 ∧
+      condecineInternet .tvPorAplicacao 1000000000 0 false = 28800000 := by native_decide
+
+/-- **Plataforma de compartilhamento (vídeos de usuários):** R$ 50 milhões pagam 0,2% menos
+R$ 28,8 mil = R$ 71,2 mil; R$ 1 bilhão paga 0,8% menos R$ 1.428.800 = R$ 6.571.200 (R$ 0,66 de cada
+R$ 100). Gastos com produção brasileira não abatem nada. -/
+theorem pl2331_compartilhamento :
+    condecineInternet .compartilhamento 50000000 0 false = 71200 ∧
+      condecineInternet .compartilhamento 1000000000 0 false = 6571200 ∧
+      condecineInternet .compartilhamento 1000000000 20000000 false = 6571200 := by native_decide
+
+/-- **Na tabela das plataformas de compartilhamento não há degrau:** nas trocas de faixa, as duas
+contas dão o mesmo valor (em R$ 24 milhões, R$ 19.200 pelas duas). -/
+theorem pl2331_compartilhamento_sem_degrau :
+    (24000000 : Rat) * (1/1000) - 4800 = 24000000 * (2/1000) - 28800 ∧
+      (100000000 : Rat) * (2/1000) - 28800 = 100000000 * (4/1000) - 228800 ∧
+      (250000000 : Rat) * (4/1000) - 228800 = 250000000 * (6/1000) - 728800 ∧
+      (350000000 : Rat) * (6/1000) - 728800 = 350000000 * (8/1000) - 1428800 := by native_decide
+
+/-- **Na tabela do vídeo sob demanda há degraus:** com R$ 4,8 milhões, R$ 12 mil (abaixo, zero); com
+R$ 95 milhões, R$ 1.365.000; com R$ 96 milhões (20 vezes o teto do Simples), R$ 1.680.000. -/
+theorem pl2331_degraus_video :
+    condecineInternet .videoSobDemanda 4800000 0 false = 12000 ∧
+      condecineInternet .videoSobDemanda 95000000 0 false = 1365000 ∧
+      condecineInternet .videoSobDemanda 96000000 0 false = 1680000 := by native_decide
+
+/-- **A dedução nunca passa de 60%:** no vídeo sob demanda e na televisão por aplicação, quem deduz
+paga pelo menos 40% da contribuição devida. -/
+theorem pl2331_paga_pelo_menos_40 (s : ServicoInternet) (r despesas : Rat) (b : Bool)
+    (hs : s ≠ .compartilhamento) :
+    condecineInternet s r despesas b ≥
+      reducaoCatalogoBrasileiro b (condecineInternetTabela s r) * (40/100) := by
+  unfold condecineInternet deducaoPl2331
+  generalize reducaoCatalogoBrasileiro b (condecineInternetTabela s r) = x
+  simp only [hs, ite_false, ge_iff_le, Rat.min_def]
+  split <;> grind
+
+/-- R$ 1 milhão pago a um estúdio de fora por uma série oferecida no streaming: deixa de pagar os
+R$ 110 mil do art. 32, parágrafo único; um filme comprado para o cinema continua pagando. -/
+theorem pl2331_remessa :
+    condecineRemessaPl2331 true 1000000 = 0 ∧ condecineRemessaPl2331 false 1000000 = 110000 := by
+  native_decide
+-- @fim
+
+/-- **A Condecine do serviço de internet no dia `d`:** antes do início da mudança feita pelo
+PL 2.331/2022, a MP 2.228-1 não tinha fato gerador para essa receita (zero); dali em diante, a
+tabela do Anexo I (`condecineInternet`). -/
+def condecineInternetNoDia (d : Vigencia.Data) (s : ServicoInternet) (r despesas : Rat)
+    (maisDaMetadeBrasileiro : Bool) : Rat :=
+  Vigencia.desde inicioVigenciaPl2331 d (condecineInternet s r despesas maisDaMetadeBrasileiro) 0
+
+/-- **A Condecine sobre pagamentos ao exterior no dia `d`:** a regra anterior (11% sobre tudo,
+`condecineRemessa`) até o início da mudança feita pelo PL 2.331/2022; dali em diante, sem os
+pagamentos ligados aos serviços de internet (`condecineRemessaPl2331`). -/
+def condecineRemessaNoDia (d : Vigencia.Data) (doServicoInternet : Bool) (v : Rat) : Rat :=
+  Vigencia.desde inicioVigenciaPl2331 d (condecineRemessaPl2331 doServicoInternet v)
+    (condecineRemessa v)
+
+/-- Antes do início da mudança feita pelo PL 2.331/2022, vale a regra anterior: nada sobre a
+receita do streaming, e 11% sobre o que se paga ao exterior. -/
+theorem pl2331_antes (d : Vigencia.Data) (s : ServicoInternet) (r despesas v : Rat) (b c : Bool)
+    (h : Vigencia.antesDe inicioVigenciaPl2331 d = true) :
+    condecineInternetNoDia d s r despesas b = 0 ∧
+      condecineRemessaNoDia d c v = condecineRemessa v :=
+  ⟨Vigencia.desde_antesDe _ _ _ _ h, Vigencia.desde_antesDe _ _ _ _ h⟩
+
 end TaxasFederais
