@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import lean
+import radar
 import robo
 import texto
 
@@ -364,6 +365,7 @@ class VersaoPrincipal(unittest.TestCase):
         self.addCleanup(robo._JUNTADOS.clear)
         conferir = mock.Mock(return_value=passou)
         with mock.patch.multiple(robo, garantir_etiquetas=mock.DEFAULT, vigiar_vetos=mock.DEFAULT, manter_ligado=mock.DEFAULT,
+                                 fechar_avisos=mock.DEFAULT,
                                  cuidar=cuidar, conferir_principal=conferir, gh=lambda *a, **k: '[{"number": 7}]'), \
                 mock.patch.object(robo.radar, "rodar"), mock.patch("sys.argv", ["robo.py"]):
             robo.main()
@@ -377,6 +379,95 @@ class VersaoPrincipal(unittest.TestCase):
         with self.assertRaises(SystemExit) as e:
             self.rodada(juntou=True, passou=False)
         self.assertIn("versão principal", str(e.exception))
+
+
+class FecharAvisos(unittest.TestCase):
+    def test_fecha_so_o_aviso_do_que_foi_juntado_ha_pouco(self):
+        hoje, velho = f"{date.today()}T10:00:00Z", f"{date.today() - timedelta(days=30)}T10:00:00Z"
+        texto_pr = "Escrito pelo Claude no servidor, a partir do aviso #{} do radar."
+        prs = [{"number": 6, "body": texto_pr.format(5), "mergedAt": hoje},
+               {"number": 12, "body": texto_pr.format(10), "mergedAt": hoje},  # o aviso #10 já está fechado
+               {"number": 9, "body": texto_pr.format(2), "mergedAt": velho},  # reaberto à mão: não mexe
+               {"number": 1, "body": "feito à mão", "mergedAt": hoje}]
+        feito = []
+
+        def gh(*a, entrada=None, escreve=False):
+            if a[:2] == ("issue", "list"):
+                return robo.json.dumps([{"number": 2}, {"number": 5}, {"number": 7}])
+            if a[:2] == ("pr", "list"):
+                return robo.json.dumps(prs)
+            feito.append(a)
+            return ""
+
+        with mock.patch.object(robo, "gh", gh), mock.patch("builtins.print"):
+            robo.fechar_avisos()
+        self.assertEqual([a[:3] for a in feito], [("issue", "close", "5")])
+        self.assertIn("#6", feito[0][-1])
+
+
+class RadarDasLeis(unittest.TestCase):
+    HOJE = date(2026, 12, 31)
+    LEIS = [
+        {"id": "1", "numero": "15616", "normaNome": "Lei nº 15.616 de 29/12/2026", "dataassinatura": "29/12/2026",
+         "ementa": "Dispõe sobre vídeo sob demanda e cria nova modalidade de Condecine."},
+        {"id": "2", "numero": "15610", "normaNome": "Lei nº 15.610 de 28/12/2026", "dataassinatura": "28/12/2026",
+         "ementa": "Dá nome a uma ponte."},
+        {"id": "3", "numero": "15000", "normaNome": "Lei nº 15.000 de 02/02/2026", "dataassinatura": "02/02/2026",
+         "ementa": "Altera o imposto de renda."},
+    ]
+    FICHAS = [{"identificacao": "VET 66/2026"}, {"identificacao": "PL 2331/2022 (Substitutivo-CD)", "codigoMateria": 9}]
+
+    def baixar(self, url):
+        if "/legislacao/lista?tipo=LEI&ano=2026" in url:
+            return {"ListaDocumento": {"documentos": {"documento": self.LEIS}}}
+        if "numeroNorma=15616" in url:
+            return self.FICHAS
+        return None
+
+    def test_so_as_de_imposto_e_recentes_com_o_projeto_de_origem(self):
+        [e] = radar.eventos_leis(self.baixar, self.HOJE)
+        self.assertEqual((e["projeto"], e["data"]), ("PL 2331/2022", "2026-12-29"))
+        self.assertIn("virou a Lei nº 15.616", e["o_que"])
+
+    def test_lei_sem_projeto_avisa_e_nao_para(self):
+        with mock.patch.object(self, "FICHAS", [{"identificacao": "VET 66/2026"}]), mock.patch("builtins.print") as p:
+            self.assertEqual(radar.eventos_leis(self.baixar, self.HOJE), [])
+        self.assertIn("15.616", p.call_args.args[0])
+
+    def rodar(self, avisos, prs=()):
+        feito = []
+
+        def gh(*a, entrada=None, escreve=False):
+            if a[1] == "list":
+                return robo.json.dumps(list(prs) if a[0] == "pr" else avisos)
+            feito.append(a)
+            return ""
+
+        evento = radar.eventos_leis(self.baixar, self.HOJE)
+        with tempfile.TemporaryDirectory() as raiz, mock.patch("builtins.print"), mock.patch.multiple(
+                radar, eventos_camara=lambda *a: [], eventos_senado=lambda *a: [], eventos_leis=lambda *a: evento):
+            radar.rodar(None, gh, Path(raiz), 3, False)
+        return feito
+
+    def test_aviso_novo_vai_para_o_escritor(self):
+        [a] = self.rodar([])
+        self.assertEqual(a[:2], ("issue", "create"))
+        self.assertIn(radar.ESCREVER, a)
+
+    def test_projeto_com_pull_request_fica_quieto(self):
+        self.assertEqual(self.rodar([], prs=[{"title": "PL 2.331/2022: Condecine do streaming"}]), [])
+
+    def test_reabre_o_que_nao_deu_e_pede_para_ler_de_novo(self):
+        aviso = {"number": 40, "title": "PL 2331/2022: Dispõe…", "body": "x", "state": "CLOSED", "labels": [{"name": radar.NAO_DEU}]}
+        feito = self.rodar([aviso])
+        self.assertIn(("issue", "reopen", "40"), feito)
+        self.assertIn(("issue", "edit", "40", "--remove-label", radar.NAO_DEU, "--add-label", radar.ESCREVER), feito)
+
+    def test_a_outra_ficha_do_senado_e_o_mesmo_projeto(self):
+        ficha = {"identificacao": "PL 3040/2025 (Substitutivo-CD)", "siglaTipoDeliberacao": "APROVADA_NO_PLENARIO",
+                 "ementa": "Incentivo fiscal.", "id": 1, "codigoMateria": 2, "dataDeliberacao": "2026-12-30"}
+        [e] = radar.eventos_senado(lambda url: [ficha], self.HOJE, self.HOJE)
+        self.assertEqual(e["projeto"], "PL 3040/2025")
 
 
 if __name__ == "__main__":
