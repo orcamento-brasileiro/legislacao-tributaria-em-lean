@@ -1,3 +1,5 @@
+import Legislacao.Vigencia
+
 /-!
 # Os tributos federais pequenos
 
@@ -8,7 +10,7 @@ Cide-combustíveis, que já estão em outros módulos. Valores de 2025 pelo Port
 | Tributo | 2025 | Lei lida (Planalto, 15/12/2026) |
 |---|---|---|
 | Cide sobre remessas ao exterior | R$ 18,0 bi | Lei 10.168/2000, arts. 2º e 4º |
-| Adicional ao frete (AFRMM) | R$ 3,3 bi | Lei 10.893/2004, arts. 6º e 17 |
+| Adicional ao frete (AFRMM) | R$ 3,3 bi | Lei 10.893/2004, arts. 6º e 17; Lei 9.432/1997, art. 17 |
 | Condecine | R$ 1,2 bi | MP 2.228-1/2001, arts. 32, 33 e 39 |
 | Taxa do Siscomex | R$ 0,7 bi | Lei 9.716/1998, art. 3º |
 | Taxa ambiental (TCFA) | R$ 0,6 bi | Lei 6.938/1981, art. 17-D e Anexo IX |
@@ -97,6 +99,58 @@ theorem afrmm_exemplos :
     afrmm .fluvialGraneisLiquidosNorteNordeste 10000 = 4000 ∧
     afrmm .fluvialGraneisLiquidosNorteNordeste 10000 =
       5 * afrmm .fluvialOutrasNorteNordeste 10000 := by native_decide
+
+/-! ### A carga que sai de um porto do Norte ou do Nordeste, ou chega a ele
+
+Textos lidos no Planalto em 31/12/2026:
+- Lei 9.432/1997, art. 17: "Por um prazo de dez anos, contado a partir da data da vigência desta
+  Lei, não incidirá o [AFRMM] sobre as mercadorias cuja origem ou cujo destino final seja porto
+  localizado na Região Norte ou Nordeste do País." A lei saiu em 9/1/1997: o prazo ia até 8/1/2007,
+  em qualquer navegação.
+- Lei 11.482/2007, art. 11, na redação da Lei 13.458/2017: o prazo "fica prorrogado até 8 de janeiro
+  de 2022, nas navegações de cabotagem, interior fluvial e lacustre". O longo curso (a viagem entre
+  um porto do Brasil e um de fora) ficou de fora desde 9/1/2007.
+- Lei 14.301/2022, art. 24, na redação original: o prazo "fica prorrogado até 8 de janeiro de 2027,
+  nas navegações de cabotagem, interior fluvial e lacustre, desde que a origem ou destino seja porto
+  localizado na Região Norte ou Nordeste do País."
+
+O dia `d` é o dia do descarregamento do navio, quando nasce o adicional (Lei 10.893/2004, art. 4º).
+Simplificações: as prorrogações seguidas contam como um prazo só, sem intervalos; a navegação de lago
+conta como a de rio; `afrmm` continua dando o adicional sem esta regra. -/
+
+/-- **Nossa leitura** (não é fato) da regra anterior, das três leis acima: o adicional não incide se
+a carga sai de um porto do Norte ou do Nordeste ou chega a ele (`portoNorteNordeste`); até 8/1/2007 em
+qualquer navegação, e até 8/1/2027 fora do longo curso. -/
+def naoIncideNorteNordeste (d : Vigencia.Data) (n : Navegacao) (portoNorteNordeste : Bool) : Bool :=
+  portoNorteNordeste && Vigencia.ateh ⟨1997, 1, 9⟩ d &&
+    (Vigencia.ateh d ⟨2007, 1, 8⟩ || (n != .longoCurso && Vigencia.ateh d ⟨2027, 1, 8⟩))
+
+/-- O adicional, com ou sem a não incidência. -/
+def afrmmSe (naoIncide : Bool) (n : Navegacao) (frete : Rat) : Rat :=
+  if naoIncide then 0 else afrmm n frete
+
+/-- Um frete de cabotagem de R$ 10.000 de Santos a Manaus, descarregado em 1º/6/2026: sem adicional.
+O mesmo frete de Santos a Rio Grande (porto do Sul): R$ 800. Um navio que traz carga de Roterdã a
+Belém (longo curso) paga os R$ 800 desde 2007. Descarregado em 1º/2/2027, depois do prazo, o frete
+de cabotagem para Manaus também paga R$ 800. -/
+theorem norte_nordeste_exemplos :
+    afrmmSe (naoIncideNorteNordeste ⟨2026, 6, 1⟩ .cabotagem true) .cabotagem 10000 = 0 ∧
+    afrmmSe (naoIncideNorteNordeste ⟨2026, 6, 1⟩ .cabotagem false) .cabotagem 10000 = 800 ∧
+    afrmmSe (naoIncideNorteNordeste ⟨2026, 6, 1⟩ .longoCurso true) .longoCurso 10000 = 800 ∧
+    afrmmSe (naoIncideNorteNordeste ⟨2006, 6, 1⟩ .longoCurso true) .longoCurso 10000 = 0 ∧
+    afrmmSe (naoIncideNorteNordeste ⟨2027, 2, 1⟩ .cabotagem true) .cabotagem 10000 = 800 := by
+  native_decide
+
+/-- O adicional no dia `d`, com a não incidência do Norte e do Nordeste. -/
+def afrmmNoDia (d : Vigencia.Data) (n : Navegacao) (portoNorteNordeste : Bool) (frete : Rat) : Rat :=
+  afrmmSe (naoIncideNorteNordeste d n portoNorteNordeste) n frete
+
+/-- Diesel por rio até Manaus, frete de R$ 10.000: sem adicional até 8/1/2027; descarregado em
+1º/2/2027, R$ 4.000 (40%). -/
+theorem afrmm_no_dia_diesel :
+    afrmmNoDia ⟨2026, 6, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 0 ∧
+    afrmmNoDia ⟨2027, 2, 1⟩ .fluvialGraneisLiquidosNorteNordeste true 10000 = 4000 := by
+  native_decide
 
 /-! ## Fust e Funttel: telefone e internet (Leis 9.998 e 10.052, de 2000)
 
