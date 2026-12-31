@@ -279,9 +279,9 @@ O ICMS é estadual e o PL 5.742/2026 não trata dele. Os bens duráveis de valor
 admissão temporária, com os tributos suspensos (art. 5º), o que fica fora desta conta.
 Começa na data da publicação (art. 30): `inicioPl5742`. -/
 
-def situacaoPl5742 : String := "projeto: aprovado na Câmara em 9/12/2026; no Senado" -- @situacao pl-5742-2026
+def situacaoPl5742 : String := "Lei nº 15.621 de 29/12/2026, publicada em 30/12/2026" -- @situacao pl-5742-2026
 /-- Art. 30: vale na data da publicação. -/
-def inicioPl5742 : Option Vigencia.Data := none -- @publicacao pl-5742-2026
+def inicioPl5742 : Option Vigencia.Data := some ⟨2026, 12, 30⟩ -- @publicacao pl-5742-2026
 
 -- @dispositivos pl-5742-2026: art4 art4.§1 art4.§2 art4.§4 art24 art24.I art24.II art24.III
 /-- Quem importa, na lista do art. 4º, § 2º, agrupado pelos prazos do art. 24. -/

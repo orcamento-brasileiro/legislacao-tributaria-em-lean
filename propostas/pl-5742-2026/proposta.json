@@ -2,11 +2,33 @@
   "nome": "PL 5742/2026",
   "tipo": "lei",
   "camara": 2650051,
-  "senado": {"sigla": "PL", "numero": 5742, "ano": 2026},
+  "senado": {
+    "sigla": "PL",
+    "numero": 5742,
+    "ano": 2026
+  },
   "ementa": "Dispõe sobre medidas tributárias e aduaneiras referentes à realização da Copa do Mundo Feminina da Fédération Internationale de Football Association (FIFA) 2027 na República Federativa do Brasil.",
   "desde": "2026-12-16",
   "textoEnviado": "propostas/pl-5742-2026/autografo.txt",
   "fonteTexto": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3216428",
-  "modulos": ["Legislacao/Importacao.lean", "Legislacao/RendaNaoResidentes.lean"],
-  "juntarSozinho": true
+  "modulos": [
+    "Legislacao/Importacao.lean",
+    "Legislacao/RendaNaoResidentes.lean"
+  ],
+  "juntarSozinho": true,
+  "lei": {
+    "numero": 15621,
+    "assinatura": "29/12/2026",
+    "nome": "Lei nº 15.621 de 29/12/2026",
+    "publicacao": [
+      2026,
+      12,
+      30
+    ],
+    "senado": "44774441",
+    "binario": "44780465",
+    "retificacoes": [],
+    "fonte": "https://legis.senado.leg.br/norma/44774441/publicacao/44780465",
+    "vetados": []
+  }
 }
