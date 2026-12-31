@@ -73,8 +73,8 @@ previdência e a Constituição do Estado não foram lidas lá.
     estado com déficit de cobrar do servidor "alíquota inferior" à da União. Com 14% para todos,
     quem ganha até R$ 21.245,97 paga mais que pagaria na União; quem ganha mais paga menos. No teto
     do serviço público (R$ 46.366,19), R$ 1.061,45 a menos por mês. O governo diz que seguiu a
-    portaria federal (Portaria 1.348/2019), que aceitou a alíquota única. Nossa leitura: a palavra
-    "alíquota" na emenda permite as duas leituras.
+    portaria federal (Portaria 1.348/2019), que aceitou a alíquota única. A regra de hoje diz o
+    mesmo: 14% bastam ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11).
 17. **Pessoal do Executivo em 42,46%** da receita em 2025: dentro do limite e abaixo do alerta.
 18. **Dívida líquida negativa:** a dívida bruta (R$ 27,33 bilhões, 38,46% da receita) é menor que o
     caixa e haveres (R$ 30,82 bilhões).

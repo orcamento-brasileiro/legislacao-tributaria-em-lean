@@ -92,8 +92,8 @@ suspenso "enquanto perdurar a eficácia" da LC 194 (§ 12).
 - **Em dinheiro:** o aposentado de R$ 5 mil paga R$ 473,06 no Piauí, R$ 246,12 no Ceará e nada no
   Maranhão e na União.
 - Reta de 14%: com R$ 3 mil, R$ 420 (União e Maranhão: R$ 248,60). Acima de uns R$ 21,2 mil, paga
-  menos que na tabela da União. **Nossa leitura:** a mesma dúvida da EC 103 que em Pernambuco e no
-  Ceará.
+  menos que na tabela da União. Isso não descumpre a EC 103: para quem tem déficit, alíquota única de
+  14% basta ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11).
 - A LC 328 é de 17/12/2025 e diz valer "com efeitos a partir de agosto de 2025": a parte do Estado
   foi fixada para trás. Não lemos a redação anterior para saber se subiu ou desceu.
 

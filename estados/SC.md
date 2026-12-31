@@ -89,10 +89,9 @@ marcado e foi limpo (45 mil caracteres de texto riscado descartados).
     que o da União; acima, paga menos; empatam exatamente nesse valor. Com R$ 5 mil: R$ 700 em SC,
     R$ 501,51 na União. No teto do serviço público: R$ 6.491,27 em SC, R$ 7.552,71 na União;
   - a parte do estado (28% e 14%) cabe na regra de 1 a 2 vezes da Lei 9.717.
-- **Nossa leitura:** a EC 103 (art. 9º, § 4º) proíbe o estado com déficit de cobrar "inferior" à
-  União. Comparando alíquota com alíquota (14% com 14%), SC está no piso. Comparando salário a
-  salário, quem ganha mais de R$ 21.245,97 paga menos que pagaria na União. A emenda não diz qual
-  comparação vale.
+- A EC 103 (art. 9º, § 4º) proíbe o estado com déficit de cobrar "inferior" à União. **O órgão diz**
+  que alíquota única de 14% basta ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+  SC está no piso, mesmo que quem ganha mais de R$ 21.245,97 pague menos que pagaria na União.
 
 ### Gasto e dívida (2025)
 
@@ -153,9 +152,6 @@ sem `sorry`.
 
 **Nossa leitura:**
 - Barco não paga IPVA em SC: a EC 132 deixou cobrar, mas a lei não deu alíquota (avião tem 0,5%).
-- A EC 103 manda o estado com déficit não cobrar "menos que a União". Com 14% retos, SC empata na
-  alíquota, mas cobra menos que a União de quem ganha mais de R$ 21 mil. A emenda não diz qual
-  comparação vale.
 
 **Falta:** saber se SC entrou no Propag; o regulamento do ICMS e seus regimes especiais; a janela
 da LC 227 para somar doações.

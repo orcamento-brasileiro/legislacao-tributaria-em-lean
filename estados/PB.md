@@ -1,7 +1,7 @@
 # Paraíba: as regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/PB.lean](../Legislacao/Estados/PB.lean). 33 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Legislacao/Estados/PB.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/PB.lean](../Legislacao/Estados/PB.lean). 34 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/PB.lean` em 31/12/2026. Um teorema falso
 numa cópia (herança de R$ 2 milhões = R$ 129.000 em vez de R$ 129.500) foi recusado.
 
 Os textos foram lidos em 15/12/2026. O site da Secretaria da Fazenda (`receita.pb.gov.br`), que
@@ -40,7 +40,8 @@ texto, mas alguns têm páginas só em imagem. Onde a leitura falhou, dizemos.
 | Pessoal, dívida, saúde, educação, resultado | RGF (Anexos 1 e 2) do 3º quadrimestre e RREO Anexo 14 de 2025 | [Siconfi, API do Tesouro](https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rgf?an_exercicio=2025&in_periodicidade=Q&nr_periodo=3&co_tipo_demonstrativo=RGF&no_anexo=RGF-Anexo%2001&co_esfera=E&co_poder=E&id_ente=25) |
 
 As decisões do STF (ADI 7.114 sobre o ICMS da luz e do telefone, ADI 7.716 sobre o FUNCEP) e do
-Tribunal de Justiça foram lidas nas anotações que a ALPB põe em cada lei. Não lemos os acórdãos.
+Tribunal de Justiça foram lidas nas anotações que a ALPB põe em cada lei. A data em que o FUNCEP do
+telefone acaba veio da notícia do STF ([STF, 4/3/2026](https://noticias.stf.jus.br/postsnoticias/stf-valida-cobranca-extra-de-icms-sobre-telecomunicacao-e-energia-no-rj-e-na-pb-ate-2022/)). Não lemos os acórdãos.
 
 ## O que achamos
 
@@ -58,8 +59,9 @@ Tribunal de Justiça foram lidas nas anotações que a ALPB põe em cada lei. N�
   gasolina, comunicação e energia acima de 100 kWh.
 - **A Constituição diz:** o adicional só pode pegar "supérfluos" (ADCT, art. 82, § 1º), e a
   LC 194/2022 diz que combustível, luz e telefone são essenciais.
-- **O STF diz** (ADI 7.716, 2026): a cobrança na comunicação era válida quando foi feita, mas perdeu
-  o efeito com a LC 194.
+- **O STF diz** (ADI 7.716, 4/3/2026, por unanimidade): a cobrança na comunicação era válida quando foi
+  feita, mas ficou inconstitucional com a LC 194. Pode ser cobrada até 31/12/2026, sem devolução. Numa
+  conta de telefone de R$ 100, o ICMS cai de R$ 22 para R$ 20 em 2027.
 - **Nossa leitura:** o mesmo vale para a luz e para a gasolina, que continuam na lista. Uma lâmpada
   de R$ 50 paga R$ 1 a mais de imposto como "supérflua".
 
@@ -101,9 +103,8 @@ Bahia, R$ 12.500 (até R$ 300 mil).
 **8. Previdência: reta de 14%, aposentado só acima do teto.**
 - O servidor paga 14% sobre tudo. Com R$ 3 mil, R$ 420 (na União, R$ 248,60). Acima de uns R$ 21,25
   mil, paga menos que o federal. A Paraíba tem déficit: em 2025 o fundo antigo pagou R$ 3,37
-  bilhões e recebeu R$ 1,12 bilhão (mais de R$ 3 para cada R$ 1). **Nossa leitura:** se a EC 103
-  compara a tabela inteira, e não só os 14%, quem ganha mais de R$ 21,25 mil paga menos do que
-  deveria (o mesmo achado de Pernambuco e Bahia).
+  bilhões e recebeu R$ 1,12 bilhão (mais de R$ 3 para cada R$ 1). Isso não descumpre a EC 103: para
+  quem tem déficit, alíquota única de 14% basta ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11).
 - O aposentado paga 14% só sobre o que passa do teto do INSS (R$ 8.475,55). A Constituição deixaria
   cobrar a partir do salário mínimo, por causa do déficit; a Paraíba não usa. O aposentado de R$ 10
   mil paga R$ 213,42, menos que o da União (R$ 221,05) e bem menos que o da Bahia (R$ 719,18).

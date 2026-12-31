@@ -1,6 +1,6 @@
 # Rio de Janeiro: regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/RJ.lean](../Legislacao/Estados/RJ.lean). 23 teoremas, sem `sorry` nem
+Módulo: [Legislacao/Estados/RJ.lean](../Legislacao/Estados/RJ.lean). 25 teoremas, sem `sorry` nem
 `axiom`. Importa [SP.lean](../Legislacao/Estados/SP.lean) para comparar os dois estados (rode
 `lake build Legislacao.Estados.SP` antes de `lake env lean Legislacao/Estados/RJ.lean`). Feito em
 15/12/2026.
@@ -52,9 +52,11 @@ art. 1º (Planalto; o ADCT pela cópia em ctresb/leis), LRF e Resolução do Sen
 
 - Gasolina, álcool e telecomunicação estão, no texto da lei, acima dos 20% gerais, o que o CTN
   proíbe. Com o FECP, a lei dá 34% na gasolina e 32% no telefone.
-- O FECP de telefone e energia (4 pontos) passa do "até dois pontos" do ADCT.
+- O FECP de telefone e energia (4 pontos) passa do "até dois pontos" do ADCT. O STF decidiu que ele
+  acaba em 31/12/2026 ([STF, 4/3/2026](https://noticias.stf.jus.br/postsnoticias/stf-valida-cobranca-extra-de-icms-sobre-telecomunicacao-e-energia-no-rj-e-na-pb-ate-2022/)): numa conta de telefone de R$ 100, R$ 4 em 2026 e nada em 2027.
 - **Degrau da energia:** a conta de 300 kWh paga R$ 52,68 de ICMS (tarifa de exemplo de
-  R$ 0,80); a de 301 kWh pagaria R$ 108,19 pelo texto da lei e R$ 67,92 com o limite do CTN.
+  R$ 0,80); a de 301 kWh pagaria R$ 108,19 pelo texto da lei e R$ 67,92 com o limite do CTN. A partir
+  de 2027, sem o fundo, paga R$ 60,20.
 - **Degrau do IPVA:** o mesmo carro de R$ 100 mil paga R$ 4.000 numa locadora com 19 carros e
   R$ 500 numa com 20. Elétrico de R$ 200 mil: R$ 1.000 no RJ, R$ 8.000 em SP. Carro de 16 anos
   não paga no RJ; em SP paga até os 20.
@@ -65,7 +67,8 @@ art. 1º (Planalto; o ADCT pela cópia em ctresb/leis), LRF e Resolução do Sen
   faixas e por quinhão, como a CF e a LC 227 pedem, pagaria R$ 271.140,06 com um e R$ 183.451,44
   com quatro. Por faixas, a tabela do RJ nunca passa de 8% (provado para qualquer valor).
 - **O servidor do RJ paga menos que o da União a partir de R$ 21.300** (para todo salário). No
-  teto, R$ 6.491,27 contra R$ 7.552,71. Com R$ 3 mil paga mais: R$ 420 contra R$ 248,60.
+  teto, R$ 6.491,27 contra R$ 7.552,71. Com R$ 3 mil paga mais: R$ 420 contra R$ 248,60. Isso não
+  descumpre a EC 103: para quem tem déficit, alíquota única de 14% basta ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11).
 - A parte do Estado (28% ou 22%) fica entre uma e duas vezes a do servidor, como a lei federal
   manda.
 - **2025:** pessoal do Executivo em 45,7% da receita, em alerta (acima de 44,1%); dívida em
@@ -77,14 +80,17 @@ art. 1º (Planalto; o ADCT pela cópia em ctresb/leis), LRF e Resolução do Sen
 ## Nossa leitura
 
 - O art. 14 da Lei 2.657 ainda mostra as alíquotas de 2016 para energia, comunicação e
-  combustíveis. Pelo CTN art. 18-A elas não valem acima da geral. Lemos o limite como 22% (20% mais
-  o FECP geral); a outra leitura (20% sem FECP) daria um limite menor. O que o estado cobra de
+  combustíveis. Pelo CTN art. 18-A elas não valem acima da geral. Lemos o limite da energia como 22%
+  (20% mais o FECP geral) até 2026, ou 24% se contar os 4 pontos que o STF deixou cobrar até lá, e
+  20% a partir de 2027. O que o estado cobra de
   fato está no regulamento e nas resoluções da Sefaz-RJ, que não conseguimos abrir.
 - O FECP: a Constituição deixa até 2 pontos sobre supérfluos; o RJ cobra 2 sobre quase tudo
   e 4 sobre energia e telefone. A EC 42/2003 deixou valer os adicionais anteriores a ela e a
-  EC 67/2010 prorrogou "o prazo de vigência do Fundo" por tempo indeterminado. O 2º ponto sobre
-  energia e telefone é posterior, e o CTN (2022) diz que esses serviços não são supérfluos. Não
-  achamos decisão do STF sobre isso.
+  EC 67/2010 prorrogou "o prazo de vigência do Fundo" por tempo indeterminado. O CTN (2022) diz que
+  energia e telefone não são supérfluos.
+- **O STF decidiu** (ADIs 7077, 7634 e 7716, 4/3/2026, por unanimidade): em energia e telefone, o
+  adicional ficou inconstitucional com a LC 194/2022, mas pode ser cobrado até 31/12/2026, sem
+  devolução. Lemos as notícias do STF e do MPF, não o acórdão.
 - O ITD do RJ é progressivo, mas pela alíquota única sobre o monte inteiro, o que cria degraus e
   ignora o quinhão. A LC 227/2026 (art. 156) manda faixas "naquilo que exceder"; a lei do RJ
   ainda não foi adaptada.
@@ -112,7 +118,7 @@ art. 1º (Planalto; o ADCT pela cópia em ctresb/leis), LRF e Resolução do Sen
 
 Lidos em 15/12/2026 na Alerj: Lei 2.657/1996 (ICMS), LC 210/2023 (FECP), Lei 2.877/1997 (IPVA),
 Lei 7.174/2015 (ITD), LC 195/2021 (Rioprevidência); LC 212/2025 (Propag) no Planalto. Dados de 2025
-do Siconfi. 23 teoremas, sem `sorry`.
+do Siconfi. 25 teoremas, sem `sorry`.
 
 **A lei diz:**
 - ICMS de 20% mais 2 pontos do fundo de pobreza sobre quase tudo; energia acima de 300 kWh e
@@ -124,7 +130,8 @@ do Siconfi. 23 teoremas, sem `sorry`.
 
 **Provado:**
 - Gasolina, álcool e telefone, no texto da lei, acima dos 20% que o CTN permite; o fundo de 4
-  pontos sobre telefone e energia passa do "até 2" da Constituição.
+  pontos sobre telefone e energia passa do "até 2" da Constituição, e o STF manda parar de cobrá-lo
+  depois de 31/12/2026.
 - Degraus: 1 kWh a mais (300 → 301) leva o ICMS de R$ 52,68 para R$ 67,92 (ou R$ 108,19 pelo
   texto); um carro a mais na frota (19 → 20) baixa o IPVA de R$ 4.000 para R$ 500; R$ 1 a mais
   numa herança de R$ 1,98 milhão custa R$ 19.841,68.

@@ -1,19 +1,21 @@
 # Mato Grosso do Sul: as regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/MS.lean](../Legislacao/Estados/MS.lean). 23 teoremas, sem `sorry` nem
-`axiom`. Conferido com `lake env lean Legislacao/Estados/MS.lean` em 15/12/2026. Um teorema falso
+Módulo: [Legislacao/Estados/MS.lean](../Legislacao/Estados/MS.lean). 29 teoremas, sem `sorry` nem
+`axiom`. Conferido com `lake env lean Legislacao/Estados/MS.lean` em 31/12/2026. Um teorema falso
 numa cópia (doação de R$ 150 mil paga R$ 3.000) foi recusado.
 
 Os textos foram lidos em 15/12/2026 na base de legislação do Governo do Estado. Ela marca o
 revogado com riscado (`<s>`), que tiramos. Quando um texto ainda vai valer, avisa com "OBS: Vigente
 a partir de". Duas leis de poucos dias antes da leitura mudam o quadro: a 6.654, de 25/11/2026
-(IPVA), e a 6.666, de 10/12/2026 (ICMS).
+(IPVA), e a 6.666, de 10/12/2026 (ICMS). A terceira, a 6.678, de 16/12/2026 (ITCD), saiu depois; foi
+lida em 31/12/2026, no Diário Oficial.
 
 ## Leis lidas
 
 | Assunto | Texto | Onde |
 |---|---|---|
 | ICMS, IPVA e ITCD | Lei 1.810/1997, Código Tributário (arts. 41, 41-A, 126, 129, 152 a 157) | [Governo de MS](https://aacpdappls.net.ms.gov.br/appls/legislacao/secoge/govato.nsf/1b758e65922af3e904256b220050342a/037448c46af3acaf04256d410048094b?OpenDocument) |
+| ITCD desde 1º/4/2027 | Lei 6.678/2026 (arts. 126, 127-B e 129 novos; arts. 2º e 5º, datas) | [Diário Oficial de MS, 17/12/2026](https://assets.imprensaoficial.ms.gov.br/public/prd/Diario%20Oficial/2026/12/17/DO12364_17_12_2026.pdf), páginas 14 a 16 |
 | Previdência | Lei 3.150/2005 (arts. 19-A, 19-C, 22-A e 23) | [Governo de MS](https://aacpdappls.net.ms.gov.br/appls/legislacao/secoge/govato.nsf/1b758e65922af3e904256b220050342a/1113a13db3fd2ed6042570e0006cffbd?OpenDocument) |
 | Pessoal, dívida, saúde, educação | RGF (Anexos 1 e 2) do 3º quadrimestre e RREO Anexo 14 de 2025 | [Siconfi, API do Tesouro](https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rgf?an_exercicio=2025&in_periodicidade=Q&nr_periodo=3&co_tipo_demonstrativo=RGF&no_anexo=RGF-Anexo%2001&co_esfera=E&co_poder=E&id_ente=50) |
 
@@ -63,7 +65,7 @@ o Diário Oficial de cada uma.
   voltou a 15 em 2022; provamos que cumpre a EC 137. A pessoa com deficiência paga 40% do imposto
   (redução, não isenção).
 
-**6. ITCD de alíquota única, com degrau, e fatiar compensa.**
+**6. ITCD: até 31/3/2027, alíquota única, com degrau, e fatiar compensa.**
 - **A lei diz:** 6% na herança e 3% na doação (art. 129), para qualquer valor.
 - **Nossa leitura:** não cumpre a progressividade da EC 132; provamos que dividir a herança não muda
   o imposto.
@@ -72,10 +74,25 @@ o Diário Oficial de cada uma.
   passa do limite paga só sobre o excesso (§ 3º). Então R$ 150 mil de uma vez pagam R$ 4.500. Em
   duas doações no mesmo ano (R$ 100 mil e R$ 50 mil), pagam R$ 1.500. Com a segunda no ano
   seguinte, nada. A LC 227 quer o contrário: que fatiar não mude o imposto.
-- **Comparação:** herança de R$ 1 milhão para um herdeiro paga R$ 60.000 no MS, R$ 12.030,50 no MT
-  e R$ 63.500 em Goiás.
+- **Comparação:** herança de R$ 1 milhão para um herdeiro paga R$ 60.000 no MS (R$ 57.000 desde
+  1º/4/2027), R$ 12.030,50 no MT e R$ 63.500 em Goiás.
 
-**7. O aposentado do MS é o que mais paga no lote.**
+**7. ITCD: desde 1º/4/2027, por faixas (Lei 6.678/2026).**
+- **A lei diz:** na herança, 2% até R$ 50 mil, 4% de R$ 50 mil a R$ 100 mil e 6% acima. Na doação, 1%,
+  2% e 3%. Cada alíquota vale só no seu pedaço, e conta o que cada herdeiro recebe.
+- **Em dinheiro:** acima de R$ 100 mil, toda herança paga R$ 3.000 a menos e toda doação R$ 1.500 a
+  menos, seja qual for o tamanho (provado). R$ 1 milhão para um herdeiro paga R$ 57.000; para quatro,
+  R$ 48.000.
+- **Degrau:** a isenção até R$ 100 mil continua, e quem passa dela paga desde o primeiro real. Com
+  R$ 100.000,01, a herança paga R$ 3.000 e a doação, R$ 1.500: metade do degrau de antes. Na herança,
+  pagar desde o primeiro real é nossa leitura; na doação a lei diz (art. 126, § 2º).
+- **Fatiar:** as doações do mesmo doador à mesma pessoa em 12 meses são somadas. Provado: dentro de 12
+  meses, fatiar não muda o imposto. Com mais de 12 meses entre uma e outra, cada doação de até
+  R$ 100 mil continua isenta. As doações feitas antes de 1º/4/2027 não entram na soma (art. 2º).
+- **A data:** o Diário Oficial diz 1º/4/2027 (art. 5º, II). O texto compilado do Governo anota
+  1º/1/2027. Seguimos o Diário Oficial.
+
+**8. O aposentado do MS é o que mais paga no lote.**
 - **A lei diz:** "enquanto perdurar a situação de déficit atuarial", o aposentado paga 14% sobre o
   que passa de um salário mínimo. Com doença grave, sobre o que passa de 3 salários mínimos.
 - **Em dinheiro:** com R$ 6 mil, R$ 613,06 no MS, R$ 481,69 no DF, R$ 427,50 em Goiás, R$ 378 no MT
@@ -101,13 +118,15 @@ o Diário Oficial de cada uma.
 |---|---|---|---|---|
 | ICMS geral | 17%, 19% desde 11/3/2027 | 17% | 19% | 18% |
 | IPVA, carro de R$ 100 mil | R$ 5.000 (2026), R$ 3.000 (2027) | R$ 3.000 | R$ 3.750 | R$ 4.000 |
-| ITCD, herança de R$ 1 milhão | R$ 60.000 | R$ 12.030,50 | R$ 63.500 | |
+| ITCD, herança de R$ 1 milhão | R$ 60.000, R$ 57.000 desde 1º/4/2027 | R$ 12.030,50 | R$ 63.500 | |
 | Aposentado com R$ 6 mil | R$ 613,06 | R$ 378 | R$ 427,50 | |
 
 ## O que não conferimos
 
 - O Diário Oficial das Leis 6.654 e 6.666; usamos o texto compilado do Governo.
 - Se há ação no STF contra a alta do ICMS ou contra o ITCD de alíquota única.
+- As outras mudanças da Lei 6.678 (bens em outro estado, imunidades, fim do usufruto) não entraram no
+  modelo.
 - Decretos de redução de base (a luz e o etanol podem ter carga menor por decreto: art. 41, § 1º-A,
   e art. 43).
 - O desconto de 15% do IPVA de 2027 para quem paga até 28/12/2026: está na lei, mas não entrou no

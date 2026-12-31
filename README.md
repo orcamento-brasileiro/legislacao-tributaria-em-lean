@@ -13,7 +13,7 @@ para alguns exemplos. Alguns exemplos:
   milhões";
 - "a herança no RJ cobra a alíquota sobre tudo, então herdar mais pode deixar menos".
 
-São **1.385 teoremas**, sem `sorry` nem axioma novo.
+São **1.508 teoremas**, sem `sorry` nem axioma novo.
 
 Faz parte do [Orçamento Brasileiro](https://orcamentobrasileiro.com.br), que mostra de onde vem e
 para onde vai o dinheiro público. Os estudos feitos com estas regras (onde estão os degraus, quanto

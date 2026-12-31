@@ -1,6 +1,6 @@
 # São Paulo: regras fiscais em Lean
 
-Módulo: [Legislacao/Estados/SP.lean](../Legislacao/Estados/SP.lean). 24 teoremas, sem `sorry` nem
+Módulo: [Legislacao/Estados/SP.lean](../Legislacao/Estados/SP.lean). 25 teoremas, sem `sorry` nem
 `axiom`. Confere com `lake env lean Legislacao/Estados/SP.lean`. Estende
 [Patrimonio.lean](../Legislacao/Patrimonio.lean) (IPVA e ITCMD de SP já estavam lá) e usa
 [Rpps.lean](../Legislacao/Rpps.lean) para comparar com a União. Feito em 15/12/2026.
@@ -66,7 +66,7 @@ Resolução do Senado 40/2001, art. 3º.
   contra R$ 248,60 em R$ 3 mil.
 - Aposentado com R$ 10 mil: R$ 167,69 numa leitura do art. 9º e R$ 243,91 na outra.
 - Se o Estado paga a alíquota cheia "sobre a totalidade" e o servidor por faixas, o Estado põe
-  2,18 vezes o servidor em R$ 20 mil, acima do máximo de 2 vezes da Lei 9.717.
+  2,18 vezes o servidor em R$ 20 mil. O máximo de 2 vezes da Lei 9.717 é da soma de todos.
 - **2025:** pessoal do Executivo 41,3% da receita (limite 49%, alerta 44,1%); dívida 1,24 vez a
   receita (limite 2); saúde 14,16% (mínimo 12%); educação 26,34% (mínimo 25%).
 - **Art. 217-A:** saúde mais educação deram 40,50% em 2025; o piso somado é 42%. Faltaram 1,5
@@ -80,9 +80,11 @@ Resolução do Senado 40/2001, art. 3º.
   fixo por litro (LC 192/2022, convênios do Confaz). A lei estadual não foi atualizada.
 - O art. 8º da LC 1.012 diz duas coisas (faixas e totalidade). A Sefaz publica a tabela com
   faixas; supomos que a folha usa faixas, mas não vimos um contracheque.
-- A EC 103 manda o estado com déficit não cobrar "menos que a União". Comparamos o valor pago a
-  cada salário; o Ministério da Previdência pode aceitar a comparação por alíquota média ou pelo
-  14% nominal, e por essa régua SP passa.
+- A EC 103 manda o estado com déficit não cobrar "menos que a União". **O órgão diz**
+  ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+  a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam. Em SP, quem ganha até
+  R$ 13.460 paga menos de 14%, e quem ganha mais paga mais (provado). O resultado depende da folha, que
+  não temos.
 - O art. 217-A: lemos os 5% como adicionais aos dois mínimos, na mesma base. As bases de saúde e
   educação do Anexo 14 de 2025 coincidem (R$ 222,8 bi pelas contas do próprio anexo), por isso
   somamos os percentuais. O TCE-SP pode contar diferente (por exemplo, outras despesas).
@@ -110,7 +112,7 @@ Resolução do Senado 40/2001, art. 3º.
 
 Lidos em 15/12/2026 na Alesp: Lei 6.374/1989 (ICMS), Lei 16.006/2015 (FECOEP), Lei 13.296/2008
 (IPVA), Lei 10.705/2000 (ITCMD), LC 1.012/2007 (previdência), Constituição do Estado (EC 55/2024).
-Dados de 2025 do Siconfi. 24 teoremas, sem `sorry`.
+Dados de 2025 do Siconfi. 25 teoremas, sem `sorry`.
 
 **A lei diz:**
 - ICMS de 18%; cerveja 22% e fumo 32% (com 2 pontos do fundo de pobreza, que não vai para as
@@ -132,8 +134,7 @@ Dados de 2025 do Siconfi. 24 teoremas, sem `sorry`.
   paulista: faltou cerca de R$ 3,3 bi.
 
 **Nossa leitura:** o art. 8º da lei da previdência diz duas coisas (faixas e "totalidade"); pela
-segunda haveria degrau de R$ 83 por um centavo e o Estado pagaria mais que o dobro permitido. A
-EC 103 proíbe estado com déficit de cobrar menos que a União; SP cobra menos de quem ganha mais.
+segunda haveria degrau de R$ 83 por um centavo e o Estado pagaria mais que o dobro do servidor.
 O texto da Alesp tem "2% (doze por cento)" no item dos materiais de construção.
 
 **Falta:** o regulamento do ICMS (decretos), os convênios da gasolina e do diesel, o parecer do

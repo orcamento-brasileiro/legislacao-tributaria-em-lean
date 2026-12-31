@@ -288,10 +288,9 @@ theorem exemplos_ativo :
     Rpps.faixas Rpps.tetoConstitucional = 604217/80 := by native_decide
 
 /-- **O piso da EC 103 (art. 9º, § 4º).** Com déficit, o estado não pode cobrar menos que a União.
-Pela leitura do módulo `Rpps` (comparar com os 14% retos), SC está exatamente no piso. Mas quem
-ganha mais de R$ 21.245,97 paga menos em SC do que pagaria na União (teorema acima): pela leitura
-"salário a salário", SC fica abaixo do piso nessa faixa. **Nossa leitura:** a emenda não diz qual
-comparação vale. -/
+Quem ganha mais de R$ 21.245,97 paga menos em SC do que pagaria na União (teorema acima), mas a
+comparação não é salário a salário: pela Portaria MTP 1.467/2022, alíquota única de 14% basta
+(`Rpps.pisoDoEnte`). SC está exatamente no piso. -/
 theorem no_piso_pela_aliquota : aliquotaServidor = Rpps.pisoDoEnte true := by native_decide
 
 /-- Art. 17, II e IV: o estado paga o dobro (28%) pelo servidor do Fundo Financeiro e o mesmo (14%)

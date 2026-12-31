@@ -227,10 +227,11 @@ theorem sem_degrau (s h : Rat) (hh : 0 ≤ h) :
   repeat' split
   all_goals grind
 
-/-- **Achado (EC 103, art. 9º, § 4º):** estado com déficit não pode cobrar do servidor menos que
-a União. Pela tabela progressiva, SP cobra menos que a União de quem ganha a partir de
-R$ 33 mil. No teto do serviço público (R$ 46.366,19), o servidor da União paga R$ 7.552,71 e o
-de SP, R$ 7.149,38: R$ 403 a menos por mês. -/
+/-- **Tabela de SP × tabela da União:** pela tabela progressiva, SP cobra menos que a União de quem
+ganha a partir de R$ 33 mil. No teto do serviço público (R$ 46.366,19), o servidor da União paga
+R$ 7.552,71 e o de SP, R$ 7.149,38: R$ 403 a menos por mês. A EC 103 (art. 9º, § 4º) não deixa o
+estado com déficit cobrar menos que a União, mas a conta não é salário a salário
+(`quando_chega_a_14`). -/
 theorem sp_menos_que_uniao (s : Rat) (h : 33000 ≤ s) : faixas s < Rpps.faixas s := by
   simp only [faixas, Rpps.faixas, Inss.faixas, Inss.descontoMaximo, Inss.minimo, Inss.fim2,
     Inss.fim3, Inss.teto, Rpps.fim5, Rpps.fim6, Rpps.fim7, fim2]
@@ -239,6 +240,15 @@ theorem sp_menos_que_uniao (s : Rat) (h : 33000 ≤ s) : faixas s < Rpps.faixas 
 
 theorem no_teto_constitucional :
     Rpps.faixas Rpps.tetoConstitucional - faixas Rpps.tetoConstitucional > 403 := by native_decide
+
+/-- **Onde a tabela chega a 14%:** quem ganha até R$ 13.460 paga menos de 14% do salário; quem ganha
+R$ 13.461 ou mais, mais de 14%. É o que importa para o piso da EC 103: pela Portaria MTP 1.467/2022
+(art. 11, § 1º, II), a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam
+(`Rpps.tabelaVale`). Depende de quantos ganham de cada lado; não temos a folha para fazer a conta. -/
+theorem quando_chega_a_14 (s : Rat) (h0 : 0 < s) :
+    (s ≤ 13460 → faixas s < 14/100 * s) ∧ (13461 ≤ s → 14/100 * s < faixas s) := by
+  simp only [faixas, Inss.minimo, Inss.teto, fim2]
+  constructor <;> intro h <;> (repeat' split) <;> grind
 
 /-- E cobra mais que a União de quem ganha pouco: com R$ 3 mil, R$ 343,79 contra R$ 248,60. -/
 theorem sp_mais_embaixo : faixas 3000 = 34379/100 ∧ Rpps.faixas 3000 = 1242999/5000 := by
@@ -263,8 +273,9 @@ theorem aposentado_5000 : aposentadoB 5000 = 0 ∧ Rpps.aposentadoComDeficit (14
 
 /-- A parte do Estado (art. 8º, I a IV): 22%, 24%, 28% e 32%, "sobre a totalidade". Se o Estado
 paga a alíquota cheia da faixa sobre o salário todo e o servidor paga por faixas, o Estado põe
-mais que o dobro, acima do teto de duas vezes da Lei 9.717, art. 2º. Com R$ 20 mil: servidor
-R$ 2.930,79, Estado R$ 6.400 (2,18 vezes). **Nossa leitura**; não vimos a folha. -/
+mais que o dobro. Com R$ 20 mil: servidor R$ 2.930,79, Estado R$ 6.400 (2,18 vezes). O teto de duas
+vezes da Lei 9.717 (art. 2º) é da soma de todos (Portaria MTP 1.467/2022, art. 11, I). **Nossa
+leitura**; não vimos a folha. -/
 def parteEstado (b : Rat) : Rat := 2 * totalidade b
 
 theorem estado_mais_que_dobro :

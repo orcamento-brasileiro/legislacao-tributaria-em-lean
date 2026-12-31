@@ -218,12 +218,22 @@ theorem estado_sobe :
 theorem servidor_de_tres_mil :
     servidor 3000 = 330 ∧ PI.servidor 3000 = 420 ∧ Rpps.faixas 3000 < 249 := by native_decide
 
-/-- **Achado (nossa leitura):** no topo, paga menos que na União. No teto (R$ 46.366,19), R$ 7.429,90
-contra R$ 7.552,71: a última faixa é 18%; a da União chega a 22%. A troca de lado fica entre R$ 30
-mil e R$ 35 mil. A EC 103 (art. 9º, § 4º) não deixa quem tem déficit cobrar menos que a União. -/
+/-- **No topo, paga menos que na União.** No teto (R$ 46.366,19), R$ 7.429,90 contra R$ 7.552,71: a
+última faixa é 18%; a da União chega a 22%. A troca de lado fica entre R$ 30 mil e R$ 35 mil. A EC 103
+(art. 9º, § 4º) não deixa quem tem déficit cobrar menos que a União, mas a conta não é salário a
+salário (`quando_chega_a_14`). -/
 theorem topo_contra_uniao :
     servidor Rpps.tetoConstitucional < Rpps.faixas Rpps.tetoConstitucional ∧
     servidor 30000 > Rpps.faixas 30000 ∧ servidor 35000 < Rpps.faixas 35000 := by native_decide
+
+/-- **Onde a tabela chega a 14%:** quem ganha até R$ 15.800 paga menos de 14% do salário; quem ganha
+R$ 15.801 ou mais, mais de 14%. É o que importa para o piso da EC 103: pela Portaria MTP 1.467/2022
+(art. 11, § 1º, II), a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam
+(`Rpps.tabelaVale`). Depende de quantos ganham de cada lado; não temos a folha para fazer a conta. -/
+theorem quando_chega_a_14 (s : Rat) (h0 : 0 < s) :
+    (s ≤ 15800 → servidor s < 14/100 * s) ∧ (15801 ≤ s → 14/100 * s < servidor s) := by
+  simp only [servidor, Patrimonio.porFaixas]
+  constructor <;> intro h <;> grind
 
 /-- O aposentado de R$ 5 mil paga R$ 210: menos que no Piauí (R$ 473,06) e no Ceará (R$ 246,12);
 no Maranhão e na União, nada. -/
@@ -231,10 +241,10 @@ theorem aposentado_de_cinco_mil :
     aposentado 5000 = 210 ∧ aposentado 3500 = 0 ∧ PI.aposentado 5000 = 47306 / 100 ∧
     CE.aposentado 5000 = 24612 / 100 ∧ MA.aposentado 5000 = 0 := by native_decide
 
-/-- **Achado (nossa leitura): o dobro, conta a conta.** A Lei 9.717 (art. 2º) não deixa o ente
-pagar mais que o dobro do servidor. Em 2025 (26%), para quem ganha R$ 3 mil o Estado põe R$ 780,
-mais que o dobro dos R$ 330 do servidor; para quem ganha R$ 10 mil, fica abaixo. A lei federal fala
-do total da folha, que não conferimos. -/
+/-- **O dobro, conta a conta.** Em 2025 (26%), para quem ganha R$ 3 mil o Estado põe R$ 780, mais que o
+dobro dos R$ 330 do servidor; para quem ganha R$ 10 mil, fica abaixo. Isso não descumpre a Lei 9.717
+(art. 2º): o limite do dobro é da soma de todos (Portaria MTP 1.467/2022, art. 11, I), que não
+conferimos. -/
 theorem dobro_por_salario :
     ¬ Rpps.parteDoEnteValida (servidor 3000) (estadoNoAno 2025 * 3000) ∧
     Rpps.parteDoEnteValida (servidor 10000) (estadoNoAno 2025 * 10000) := by

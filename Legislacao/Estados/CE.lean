@@ -13,8 +13,9 @@ Textos lidos em 15/12/2026 (detalhes e links em `estados/CE.md`):
 - **Cota do ICMS das cidades:** Lei 12.612/1996 com a Lei 14.023/2007 (IPECE, cópia do Diário
   Oficial); Lei 17.540/2021 (BELT); "Notas Explicativas" do IPECE de setembro de 2026.
 - **IPVA:** Lei 12.023/1992, arts. 4º e 6º (BELT, última modificação em 2017).
-- **ITCD:** Lei 15.812/2015, arts. 8º, 16 e 17 (BELT). Ufirce de 2026: R$ 6,29872 (IN Sefaz
-  152/2025).
+- **ITCD:** Lei 20.075, de 21/12/2026 (Diário Oficial de 22/12/2026), arts. 3º, 9º, 25, 26, 70 e 71,
+  em vigor desde 1º/1/2027, lida em 31/12/2026 no LegisWeb; e a lei que ela revogou, a Lei
+  15.812/2015, arts. 8º, 16 e 17 (BELT). Ufirce de 2026: R$ 6,29872 (IN Sefaz 152/2025).
 - **Previdência:** LC 12/1999, art. 5º, na redação da LC 167/2016 (coletânea oficial da Assembleia,
   "Leis Complementares, Volume V"); LC 210/2019, art. 3º (BELT). **O BELT ainda mostra 11%.**
 - **Anistia:** Lei 19.915/2026, art. 2º (BELT).
@@ -188,25 +189,31 @@ theorem degrau_quinze_anos : ipva false false (.carro 80) 20000 15 = 500 ∧
 theorem fortaleza_e_recife : ipva false false (.carro 150) 100000 1 = 3000 ∧
     PE.ipvaLei 2028 .carro 100000 1 = 2400 := by native_decide
 
-/-! ## 4. ITCD (Lei 15.812/2015), em Ufirces -/
+/-! ## 4. ITCD, em Ufirces
+
+A Lei 20.075/2026 substituiu a Lei 15.812/2015 em 1º/1/2027. As faixas e as alíquotas são as mesmas
+nas duas. A nova também isenta o quinhão de até 7 mil Ufirces, ou 10 mil para quem está no CadÚnico
+(art. 9º), e tira essa parte da conta, salvo na faixa de 8%: não está no modelo. -/
 
 /-- Ufirce de 2026: R$ 6,29872. -/
 def ufirce : Rat := 629872 / 100000
 
-/-- Art. 16, I (herança): 2% até 10 mil Ufirces; 4% até 20 mil; 6% até 40 mil; 8% acima. -/
+/-- Art. 25, I (na lei antiga, art. 16, I), herança: 2% até 10 mil Ufirces; 4% até 20 mil; 6%
+até 40 mil; 8% acima. -/
 def heranca (b : Rat) : Rat :=
   Patrimonio.porFaixas 0 [(10000, 2/100), (20000, 4/100), (40000, 6/100)] (8/100) b
 
-/-- Art. 16, II (doação): 2% até 25 mil; 4% "acima de 25.000 ... e até 150.000 (cem mil)"; 6%
-"acima de 150.000 (cinquenta mil) e até 250.000"; 8% acima. Lido pelos números. -/
+/-- Art. 25, II, doação: 2% até 25 mil Ufirces; 4% até 150 mil; 6% até 250 mil; 8% acima. A lei antiga
+(art. 16, II) dizia "até 150.000 (cem mil)" e "acima de 150.000 (cinquenta mil)"; lida pelos números,
+dá as mesmas faixas. -/
 def doacao (b : Rat) : Rat :=
   Patrimonio.porFaixas 0 [(25000, 2/100), (150000, 4/100), (250000, 6/100)] (8/100) b
 
-/-- A mesma alínea lida pelo extenso ("cem mil"): a faixa de 4% acabaria em 100 mil. -/
+/-- A alínea da lei antiga lida pelo extenso ("cem mil"): a faixa de 4% acabaria em 100 mil. -/
 def doacaoExtenso (b : Rat) : Rat :=
   Patrimonio.porFaixas 0 [(25000, 2/100), (100000, 4/100), (250000, 6/100)] (8/100) b
 
-/-- Faixa por faixa (art. 17), sem passar de 8%. -/
+/-- Faixa por faixa (art. 26; na lei antiga, art. 17), sem passar de 8%. -/
 theorem heranca_ate_8 (b : Rat) : heranca b ≤ 8 / 100 * max 0 b := by
   have := Patrimonio.respeita_teto (8/100) [(10000, 2/100), (20000, 4/100), (40000, 6/100)] 0
     (8/100) b (by simp only [Patrimonio.Valida]; native_decide) (by grind) (by grind)
@@ -217,8 +224,9 @@ theorem doacao_ate_8 (b : Rat) : doacao b ≤ 8 / 100 * max 0 b := by
     (8/100) b (by simp only [Patrimonio.Valida]; native_decide) (by grind) (by grind)
   simp only [doacao]; rwa [show b - 0 = b by grind] at this
 
-/-- **Achado: número e extenso não batem.** Numa doação de 150 mil Ufirces (R$ 944.808), a leitura
-pelos números dá 5.500 Ufirces de imposto e a pelo extenso 6.500: R$ 6.298,72 de diferença. -/
+/-- **Até 31/12/2026, número e extenso não batiam.** Numa doação de 150 mil Ufirces (R$ 944.808), a
+leitura pelos números dava 5.500 Ufirces de imposto e a pelo extenso 6.500: R$ 6.298,72 de diferença.
+A Lei 20.075 escreve "150.000 (cento e cinquenta mil)" e segue os números. -/
 theorem numero_contra_extenso :
     doacao 150000 = 5500 ∧ doacaoExtenso 150000 = 6500 ∧
     (doacaoExtenso 150000 - doacao 150000) * ufirce = 629872 / 100 := by native_decide
@@ -228,14 +236,22 @@ pagam 3.500 Ufirces como doação e 6.600 como herança. -/
 theorem doar_em_vida_custa_menos : doacao 100000 = 3500 ∧ heranca 100000 = 6600 := by
   native_decide
 
-/-- **Achado (nossa leitura): o Ceará é progressivo pelo total da herança, não pelo quinhão.** O
-art. 17, § 1º, manda definir as alíquotas pela "soma do valor da totalidade dos bens e direitos
-transmitidos". A Constituição (art. 155, § 1º, VI, desde a EC 132) diz "em razão do valor do
-quinhão". Uma herança de 400 mil Ufirces (R$ 2,52 milhões) com quatro filhos paga 30.600 Ufirces
-pelo total e 26.400 pelos quinhões: uns R$ 26 mil a mais. -/
+/-- **Achado (nossa leitura): o Ceará é progressivo pelo total da herança, não pelo quinhão.** A Lei
+20.075/2026 (art. 26, § 1º) manda definir as alíquotas pela "soma do valor da totalidade dos bens e
+direitos transmitidos", como a lei antiga já fazia. A Constituição (art. 155, § 1º, VI, desde a
+EC 132) diz "em razão do valor do quinhão". Uma herança de 400 mil Ufirces (R$ 2,52 milhões) com
+quatro filhos paga 30.600 Ufirces pelo total e 26.400 pelos quinhões: uns R$ 26 mil a mais. -/
 theorem total_contra_quinhao :
     heranca 400000 = 30600 ∧ 4 * heranca 100000 = 26400 ∧
     (heranca 400000 - 4 * heranca 100000) * ufirce > 26000 := by native_decide
+
+/-- Art. 3º, § 5º: as doações do mesmo doador à mesma pessoa em 12 meses são somadas, e se desconta o
+que já foi pago. **Provado:** dentro de 12 meses, fatiar não muda o imposto. -/
+theorem fatiar_em_doze_meses (ds : List Rat) :
+    (Patrimonio.pagamentos doacao 0 ds).sum = doacao ds.sum := by
+  have z : doacao 0 = 0 := by native_decide
+  rw [Patrimonio.fatiar_nao_adianta, z, show (0 : Rat) + ds.sum = ds.sum by grind]
+  grind
 
 /-- Herança de R$ 1 milhão, um herdeiro: R$ 71.181,79 no Ceará, R$ 45.400 em
 Pernambuco. O Ceará chega a 8% em R$ 252 mil; Pernambuco, em R$ 750 mil. -/
@@ -281,13 +297,11 @@ theorem piso_e_aumento :
     aliquotaServidor 2026 ≥ Rpps.pisoDoEnte true ∧
     servidor 2019 10000 - servidor 2016 10000 = 300 := by native_decide
 
-/-- **Achado (nossa leitura):** a alíquota é a mesma (14%) para todo salário. A União usa faixas
-que sobem até 22%. Até uns R$ 21 mil o servidor do Ceará paga mais que o federal; acima de uns
-R$ 21,2 mil, paga menos: em R$ 30 mil, R$ 4.200 contra R$ 4.443,14. A EC 103 (art. 9º, § 4º) proíbe
-"alíquota inferior à da contribuição dos servidores da União" a quem tem déficit. Se "alíquota" é a
-de 14% do caput do art. 11 da EC 103, o Ceará cumpre; se é a tabela inteira, quem ganha mais de
-R$ 21,2 mil paga menos do que deveria. Não lemos a regra do Ministério da Previdência que decide
-isso. Pernambuco faz o mesmo. -/
+/-- **Reta × tabela da União:** a alíquota é a mesma (14%) para todo salário. A União usa faixas que
+sobem até 22%. Até uns R$ 21 mil o servidor do Ceará paga mais que o federal; acima de uns R$ 21,2
+mil, paga menos: em R$ 30 mil, R$ 4.200 contra R$ 4.443,14. A EC 103 (art. 9º, § 4º) proíbe "alíquota
+inferior à da contribuição dos servidores da União" a quem tem déficit, e o Ceará cumpre: pela
+Portaria MTP 1.467/2022, alíquota única de 14% basta (`Rpps.pisoDoEnte`). Pernambuco faz o mesmo. -/
 theorem reta_contra_faixas :
     servidor 2026 21000 > Rpps.faixas 21000 ∧ servidor 2026 22000 < Rpps.faixas 22000 ∧
     Rpps.faixas 30000 - servidor 2026 30000 = 607841 / 2500 := by native_decide

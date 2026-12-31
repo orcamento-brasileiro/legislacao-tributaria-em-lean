@@ -1,7 +1,7 @@
 # Bahia: notas da formalização
 
-Módulo: [`Legislacao/Estados/BA.lean`](../Legislacao/Estados/BA.lean) (24 teoremas, sem `sorry` nem
-`axiom`). Conferido com `lake env lean Legislacao/Estados/BA.lean` em 15/12/2026. Teste de sanidade:
+Módulo: [`Legislacao/Estados/BA.lean`](../Legislacao/Estados/BA.lean) (25 teoremas, sem `sorry` nem
+`axiom`). Conferido com `lake env lean Legislacao/Estados/BA.lean` em 31/12/2026. Teste de sanidade:
 uma cópia com três teoremas falsos (o imposto de um quinhão de R$ 300 mil seria R$ 17.999; herdar
 até R$ 310 mil deixaria menos; o servidor baiano pagaria menos que o da União já a partir de
 R$ 25 mil) foi recusada.
@@ -74,10 +74,11 @@ consolidada líquida 35,7% (limite 200%); saúde 15,93% (mínimo 12%); educaçã
 7. **Degrau dos 15 anos:** carro de R$ 20 mil paga R$ 500 com 15 anos e nada com 16. A isenção vale
    para todo veículo terrestre, ônibus e caminhão inclusive.
 8. **Avião e lancha pagam menos IPVA que carro** (1,5% contra 2,5%).
-9. **Servidor baiano que ganha mais de R$ 25.500 paga menos previdência que o da União.** O STF
-   aceitou os 14% justamente porque a Bahia tem déficit, e com déficit a EC 103 não deixa cobrar
-   menos que a União. **Nossa leitura** compara o valor pago em cada salário. Os R$ 15 mil da
-   faixa de 15% são fixos na lei, sem correção.
+9. **Servidor baiano que ganha mais de R$ 25.500 paga menos previdência que o da União.** Isso não
+   descumpre a EC 103. **O órgão diz** ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11):
+   com déficit, a tabela tem de arrecadar, de todos juntos, pelo menos o que 14% arrecadariam.
+   Provado: a da Bahia passa, qualquer que seja a folha, porque já cobra 14% ou mais de cada um. Os
+   R$ 15 mil da faixa de 15% são fixos na lei, sem correção.
 10. **Duas leis, dois números:** a Lei 7.249/1998 (Anexo I, no Legisla Bahia) ainda diz 12% "a
     partir de 2004"; a Lei 11.357/2009 (art. 67) diz 14%. Vale a mais nova (e o STF confirmou os
     14%), mas a tabela antiga continua publicada sem aviso.
@@ -107,7 +108,7 @@ consolidada líquida 35,7% (limite 200%); saúde 15,93% (mínimo 12%); educaçã
 
 Lidos em 15/12/2026: Lei 7.014/1996 (ICMS, texto com notas da Sefaz-BA), e no Legisla Bahia as Leis
 6.348/1991 (IPVA), 4.826/1989 (ITD, redação de 2024) e 11.357/2009 (previdência); no Planalto, LRF,
-LC 194 e LC 227; dados do RGF e do RREO de 2025 no Siconfi. 24 teoremas, sem `sorry`.
+LC 194 e LC 227; dados do RGF e do RREO de 2025 no Siconfi. 25 teoremas, sem `sorry`.
 
 **A lei diz:**
 - ICMS geral de 20,5%; luz e telefone na geral desde 2024. Gasolina 28%, cigarro 28%, arma 38%,
@@ -132,9 +133,8 @@ LC 194 e LC 227; dados do RGF e do RREO de 2025 no Siconfi. 24 teoremas, sem `so
   educação 25,48%, todos dentro.
 
 **Nossa leitura:** o adicional do fundo no etanol contraria o ADCT 82 (só supérfluos) e a LC 194;
-a tabela do ITD, aplicada sobre o valor inteiro, contraria a LC 227 desde janeiro de 2026; a
-previdência dos salários altos fica abaixo do piso da União que a EC 103 põe para quem tem
-déficit. O "0,4%" da LRF pode ser 0,4 ponto (48,6%, como o Tesouro usa) ou 0,4% do limite (48,804%).
+a tabela do ITD, aplicada sobre o valor inteiro, contraria a LC 227 desde janeiro de 2026. O
+"0,4%" da LRF pode ser 0,4 ponto (48,6%, como o Tesouro usa) ou 0,4% do limite (48,804%).
 
 **Falta:** o regulamento do ICMS e o que se cobra de fato nos combustíveis; leis de 2025 e 2026
 ainda não consolidadas; se a Bahia aderiu ao Propag; a Resolução do Senado 40/2001.

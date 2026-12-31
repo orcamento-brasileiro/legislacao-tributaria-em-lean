@@ -69,9 +69,9 @@ R$ 750 de uma locadora.
 - Com R$ 3 mil, o servidor de PE paga R$ 420 e o federal R$ 248,60.
 - No teto do serviço público (R$ 46.366,19), PE cobra R$ 6.491,27 e a União R$ 7.552,71.
 - A virada fica perto de R$ 21,2 mil.
-- **Nossa leitura:** a EC 103 proíbe alíquota "inferior à da União" a quem tem déficit, e PE tem: o
-  fundo antigo ficou R$ 4,1 bilhões no vermelho em 2025. Se "alíquota" quer dizer os 14% do caput,
-  PE cumpre. Se quer dizer a tabela, quem ganha mais de R$ 21,2 mil paga menos do que deveria.
+- A EC 103 proíbe alíquota "inferior à da União" a quem tem déficit, e PE tem: o fundo antigo ficou
+  R$ 4,1 bilhões no vermelho em 2025. **O órgão diz** que alíquota única de 14% basta
+  ([Portaria MTP 1.467/2022](https://www.gov.br/previdencia/pt-br/assuntos/rpps/legislacao-dos-rpps/portarias), art. 11): PE cumpre.
 - O Estado paga 14% no fundo novo e 28% no antigo, dentro da regra de 1 a 2 vezes.
 
 **8. Contas de 2025 (Siconfi): PE cumpre tudo.**
