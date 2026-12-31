@@ -128,4 +128,14 @@ do Orçamento Brasileiro usam estas regras.
 
 ## Licença
 
-MIT. Veja [LICENSE](LICENSE).
+Copyright (C) 2026 Guilherme Prokisch.
+
+O código deste repositório é software livre, sob a licença GNU Affero General Public License, versão 3
+(AGPL-3.0; veja [LICENSE](LICENSE)). Você pode usar, estudar, mudar e distribuir. Se distribuir o
+programa, ou puser no ar uma versão modificada (um site, por exemplo), tem que oferecer o código dela
+sob a mesma licença. Isso vale também para o projeto que usa estas regras como biblioteca e é publicado.
+
+Os textos oficiais das leis e dos projetos de lei, como os da pasta `propostas/`, não têm direito
+autoral (Lei 9.610/1998, art. 8º, IV) e ficam fora da licença.
+
+As versões publicadas antes desta mudança saíram sob a licença MIT e continuam sob ela.

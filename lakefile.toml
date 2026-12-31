@@ -1,4 +1,5 @@
 name = "legislacao_tributaria"
+license = "AGPL-3.0-only"
 defaultTargets = ["Legislacao"]
 
 [[lean_lib]]
