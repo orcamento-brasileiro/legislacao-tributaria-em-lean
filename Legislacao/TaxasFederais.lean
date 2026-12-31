@@ -188,9 +188,13 @@ theorem condecine_um_milhao : condecineRemessa 1000000 = 110000 := by native_dec
 /-! ## PL 2.331/2022 (Lei 15.616/2026): Condecine sobre streaming
 
 Mudança feita pelo PL 2.331/2022 na MP 2.228-1/2001 (art. 12 do PL: arts. 32, IV; 33, IV e § 3º,
-III; 33-B; 33-C; 35, VI; 36, VIII; 40, V; e Anexo I). Texto lido em 31/12/2026: o texto enviado à
-sanção pelo Senado (Mensagem SF 297/2026), em
-https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/1f0882ff-d68f-400d-9df2-d25fefa5b4fc.
+III; 33-B; 33-C; 35, VI; 36, VIII; 40, V; e Anexo I). Texto lido em 31/12/2026: a lei publicada no
+Diário Oficial de 29/12/2026 (edição extra 244-C), em
+https://legis.senado.leg.br/norma/44774540/publicacao/44776615.
+
+Vetos no art. 12 (Mensagem 1.023/2026, em
+https://legis.senado.leg.br/norma/44775452/publicacao/44775464): art. 33-C, II, e art. 33-D,
+parágrafo único. As contas daqui não dependem deles: o limite de 60% está no caput do art. 33-C.
 
 O que muda:
 - art. 32, IV: novo fato gerador, "a prestação, ao mercado brasileiro, de serviço de vídeo sob
@@ -205,8 +209,8 @@ O que muda:
   (R$ 96 milhões) e 3% menos R$ 1,2 milhão daí para cima; plataformas de compartilhamento pagam de
   0,1% a 0,8%, em seis faixas;
 - art. 33-C: vídeo sob demanda e televisão por aplicação podem deduzir "até o limite de 60%" da
-  contribuição o que gastaram no ano anterior em direitos de "conteúdos brasileiros independentes" e
-  em formação de mão de obra do audiovisual;
+  contribuição o que gastaram no ano anterior em direitos de "conteúdos brasileiros independentes"
+  (inciso I);
 - art. 40, V: a Condecine fica reduzida a "50%" quando o catálogo tem "mais de 50% (cinquenta por
   cento) de conteúdo classificado como audiovisual brasileiro";
 - art. 33, § 3º, III, e art. 36, VIII: devida a cada ano, paga até 31 de março do ano seguinte.
@@ -221,7 +225,7 @@ def situacaoPl2331 : String := "Lei nº 15.616 de 29/12/2026, com vetos parciais
 def inicioPl2331 : Option Vigencia.Data := none -- @publicacao pl-2331-2022
 
 -- @dispositivos pl-2331-2022: art18
-/-- Art. 18: vale um ano depois da publicação (`Vigencia.umAnoApos`). -/
+/-- Art. 18: vale no dia seguinte ao fim do prazo de um ano (`Vigencia.umAnoApos`). -/
 def inicioVigenciaPl2331 : Option Vigencia.Data := inicioPl2331.map Vigencia.umAnoApos
 -- @fim
 
@@ -257,9 +261,9 @@ capítulo ou episódio conta como uma obra). -/
 def reducaoCatalogoBrasileiro (maisDaMetadeBrasileiro : Bool) (v : Rat) : Rat :=
   if maisDaMetadeBrasileiro then v * (50/100) else v
 
-/-- **Art. 33-C:** vídeo sob demanda e televisão por aplicação deduzem as despesas do ano anterior
-com conteúdo brasileiro independente e com formação de mão de obra, até 60% da contribuição devida.
-Plataformas de compartilhamento não deduzem. -/
+/-- **Art. 33-C, caput e I:** vídeo sob demanda e televisão por aplicação deduzem as despesas do ano
+anterior com conteúdo brasileiro independente, até 60% da contribuição devida. Plataformas de
+compartilhamento não deduzem. -/
 def deducaoPl2331 (s : ServicoInternet) (devida despesas : Rat) : Rat :=
   if s = .compartilhamento then 0 else min despesas (devida * (60/100))
 
