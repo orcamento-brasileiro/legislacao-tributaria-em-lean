@@ -51,7 +51,8 @@ Se juntou algum pull request, ele roda o Lean na versão principal, com tudo jun
 rodada aparece como falha e o robô abre um aviso com o erro.
 
 Depois de juntar, ele fecha o aviso do radar de onde o projeto veio e continua olhando a lei. Se o
-Congresso derrubar um veto, ele abre um aviso.
+Congresso derrubar um veto, o que volta sai de novo no Diário Oficial, e o Senado põe essa publicação
+na ficha da lei. O robô vê a publicação e abre um aviso com o link.
 
 O robô não usa inteligência artificial: só compara textos e preenche marcas. Quem escreve e ajusta o
 Lean é o escritor (o Claude, num servidor; veja `.github/escritor/README.md`).
@@ -106,7 +107,8 @@ def limiteNoDia (d : Vigencia.Data) : Rat := Vigencia.desde inicioPl1361 d limit
 ```
 
 Os rótulos são `art9` (o caput do artigo 9º), `art9.§3`, `art36.§u` (parágrafo único), `art2.VI`
-(inciso) e `art2.VI.a` (alínea). As marcas ficam no arquivo depois que o projeto vira lei: mostram
+(inciso) e `art2.VI.a` (alínea). Na lista de vetos aparece também `art12/art33-C.II`: o inciso II do
+art. 33-C da lei que o art. 12 muda. As marcas ficam no arquivo depois que o projeto vira lei: mostram
 de que lei veio cada regra.
 
 Se a lei que o projeto muda ainda não está no repositório, o pull request tem dois passos: o
@@ -117,8 +119,8 @@ publicação.
 
 ## Limites
 
-- Um veto dentro de um trecho que muda outra lei (o texto entre aspas) não é separado: o artigo todo
-  aparece como "mudou" e, se o Lean depende dele, o robô pede revisão.
+- Um veto dentro de um trecho que muda outra lei (o texto entre aspas) aparece na lista de vetos, mas o
+  artigo todo conta como "mudou": se o Lean depende dele, o robô pede revisão.
 - O radar não vê projeto aprovado numa comissão da Câmara que decide sozinha; ele aparece quando
   chegar ao Senado.
 - O robô acha a lei pelo número que o Senado põe na ficha do projeto. Enquanto o Senado não põe, ele

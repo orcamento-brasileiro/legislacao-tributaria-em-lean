@@ -87,6 +87,28 @@ class Comparacao(unittest.TestCase):
         self.assertIn("art3", lean.dependencias(LEAN, "pl-1-2026"))
 
 
+    def test_veto_dentro_das_aspas(self):  # como na Lei 15.616/2026, art. 12
+        enviado = ENVIADO.replace("do imposto devido.” (NR)", "do imposto devido;\nIII – na formação de "
+                                  "catadores.\n§ 1º-A O regulamento dirá como.” (NR)\n“Art. 4º-B. Outra regra:\nI – "
+                                  "primeira; e\nII – segunda.”")
+        lei = enviado.replace("III – na formação de catadores.", "III – (VETADO).").replace(
+            "Outra regra:\nI – primeira; e\nII – segunda.", "(VETADO).")
+        r = texto.comparar(enviado, lei)
+        self.assertEqual(r["vetados"], ["art2/art4.III", "art2/art4-B", "art2/art4-B.I", "art2/art4-B.II"])
+        self.assertEqual(r["diferentes"], ["art2"])  # o Lean que depende do art. 2º continua pedindo ajuste
+        self.assertEqual(texto.comparar(enviado, enviado)["vetados"], [])
+
+    def test_varios_artigos_na_mesma_citacao(self):  # como o art. 3º-B do CPP na Lei 13.964/2019
+        t = ("Art. 1º O Código passa a vigorar assim: “Do Juiz Art. 3º-A. Uma regra. Art. 3º-B. Outra, como no art. 3º "
+             "desta Lei: § 1º (VETADO). § 2º Mais uma.” (NR) Art. 2º Entra em vigor na data de sua publicação.")
+        self.assertEqual([r for r, s in texto.citados(t).items() if s == "vetado"], ["art1/art3-B.§1"])
+
+    def test_titulo_do_capitulo_seguinte_nao_esconde_o_veto(self):  # como na Lei 15.616/2026, art. 16, § 7º
+        enviado = ENVIADO.replace("como comprovar.", "como comprovar.\nCAPITULO II\nDISPOSIÇÕES FINAIS")
+        lei = enviado.replace("O regulamento dirá como comprovar.", "(VETADO).").replace("CAPITULO", "CAPÍTULO")
+        self.assertEqual(texto.comparar(enviado, lei)["vetados"], ["art3.§2"])
+
+
 class Marcas(unittest.TestCase):
     def test_so_os_blocos_do_projeto(self):
         self.assertEqual([b.dispositivos for b in lean.blocos(LEAN, "pl-1-2026")], [["art2"], ["art3.§1"]])
@@ -171,6 +193,68 @@ class Rede(unittest.TestCase):
                 with self.assertRaises(robo.Indisponivel):
                     robo.baixar("https://exemplo.leg.br/x")
             self.assertEqual(abrir.call_count, 3)  # na segunda chamada nem tenta
+
+
+    def test_planalto_mantem_as_aspas(self):
+        pagina = mock.MagicMock()
+        pagina.__enter__.return_value.read.return_value = "“Art. 4º” – à".encode("cp1252")
+        with mock.patch("urllib.request.urlopen", return_value=pagina):
+            self.assertEqual(robo.baixar("https://planalto.exemplo/lei", json_=False), "“Art. 4º” – à")
+
+
+class VetoDerrubado(unittest.TestCase):
+    ENVIADO = ENVIADO.replace("do imposto devido.” (NR)", "do imposto devido;\nIII – na formação de catadores.” (NR)")
+    # O texto do que volta usa outras aspas, como na Lei 13.853/2019.
+    VOLTOU = "<p>as seguintes partes vetadas da Lei:</p><p>\"Art. 2º ... 'Art. 4º ....</p><p>III - na formação de catadores.'\" (NR)</p>"
+    PUB = {"tipo": "PUB", "data": "29/12/2026", "idBinario": "1"}
+    VEP = {"tipo": "VEP", "data": "20/03/2027", "idBinario": "7"}
+
+    def vigiar(self, pubs, lei=None, tipo="lei", ja_abertos="[]", texto_do_veto=VOLTOU):
+        avisos = []
+
+        def gh(*args, entrada=None, escreve=False):
+            if args[1] == "create":
+                avisos.append((args[args.index("--title") + 1], entrada))
+            return ja_abertos
+
+        def baixar(url, json_=True):
+            if not json_:
+                return texto_do_veto
+            return {"DetalheDocumento": {"documentos": {"documento": [{"publicacoes": {"publicacao": pubs}}]}}} if pubs else None
+
+        with tempfile.TemporaryDirectory() as pasta:
+            p = Path(pasta) / "propostas/pl-1-2026"
+            p.mkdir(parents=True)
+            (p / "autografo.txt").write_text(self.ENVIADO)
+            lei = {"nome": "Lei nº 1 de 29/12/2026", "senado": "9", "vetados": ["art2/art4.III", "art3.§1"], **(lei or {})}
+            (p / "proposta.json").write_text(robo.json.dumps({
+                "tipo": tipo, "textoEnviado": "propostas/pl-1-2026/autografo.txt", "modulos": ["Legislacao/A.lean"], "lei": lei}))
+            with mock.patch.multiple(robo, RAIZ=Path(pasta), gh=gh, baixar_ou_nada=baixar), mock.patch("builtins.print"):
+                robo.vigiar_vetos()
+        return avisos
+
+    def test_avisa_com_o_texto_e_o_que_voltou(self):
+        [(titulo, corpo)] = self.vigiar([self.VEP, self.PUB])
+        self.assertEqual(titulo, "Lei nº 1 de 29/12/2026: veto derrubado (publicado em 20/03/2027)")
+        self.assertIn("https://legis.senado.leg.br/norma/9/publicacao/7", corpo)
+        self.assertIn("reconheceu nesse texto: art2/art4.III\n", corpo)  # o art3.§1 continua vetado
+        self.assertIn("`Legislacao/A.lean`", corpo)
+
+    def test_avisa_mesmo_sem_veto_anotado_ou_sem_o_texto(self):
+        self.assertEqual(len(self.vigiar([self.VEP], lei={"vetados": []})), 1)
+        self.assertEqual(len(self.vigiar([self.VEP], texto_do_veto=None)), 1)
+        [(_, corpo)] = self.vigiar([{"tipo": "VEP", "data": "20/03/2027"}])
+        self.assertIn("https://legis.senado.leg.br/norma/9\n", corpo)
+
+    def test_um_aviso_por_publicacao_e_nenhum_repetido(self):
+        outro = {**self.VEP, "data": "02/07/2027", "tipo": "VET"}
+        self.assertEqual(len(self.vigiar([outro, self.VEP])), 2)
+        self.assertEqual(self.vigiar([self.VEP], ja_abertos='[{"title":"Lei nº 1 de 29/12/2026: veto derrubado (publicado em 20/03/2027)"}]'), [])
+
+    def test_sem_veto_derrubado_fica_quieto(self):
+        self.assertEqual(self.vigiar([self.PUB, {"tipo": "RET", "data": "30/12/2026", "idBinario": "2"}]), [])
+        self.assertEqual(self.vigiar(None), [])  # o Senado não respondeu
+        self.assertEqual(self.vigiar([self.VEP], tipo="emc"), [])
 
 
 class Rodada(unittest.TestCase):
