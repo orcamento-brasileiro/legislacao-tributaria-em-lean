@@ -3,6 +3,8 @@
     python -m unittest discover -s .github/robo -p 'teste_*.py'
 """
 
+import subprocess
+import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
@@ -175,7 +177,8 @@ class Rodada(unittest.TestCase):
     LEI = {"numero": 15588, "nome": "Lei nº 15.588", "publicacao": [2026, 12, 16], "assinatura": "15/12/2026",
            "senado": "9", "binario": "1", "fonte": "x"}
 
-    def rodar(self, estado, etiquetas=(), consulta=None, resultado=None, publicado_=("texto", "fonte"), erro_ao_juntar=False):
+    def rodar(self, estado, etiquetas=(), consulta=None, resultado=None, publicado_=("texto", "fonte"), erro_ao_juntar=False,
+              principal="aaa"):
         chamadas = []
 
         def gh(*args, entrada=None, escreve=False):
@@ -189,7 +192,7 @@ class Rodada(unittest.TestCase):
               "body": "texto\n\n" + robo.MARCA.format(robo.json.dumps(estado, ensure_ascii=False))}
         info = {"votacoes": [], "camara": None, "senado": {"situacao": "", "tramitando": "Não", "norma": "Lei nº 15.588 de 15/12/2026"}}
         with mock.patch.multiple(
-                robo, gh=gh, git=lambda *a, **k: "", ler_manifesto=lambda _: (Path("p/proposta.json"), m),
+                robo, gh=gh, git=lambda *a, **k: principal if a[0] == "rev-parse" else "", ler_manifesto=lambda _: (Path("p/proposta.json"), m),
                 consultar=mock.Mock(side_effect=consulta, return_value=info), achar_lei=lambda *a: dict(self.LEI),
                 texto_publicado=mock.Mock(side_effect=publicado_ if isinstance(publicado_, Exception) else None, return_value=publicado_),
                 aplicar_lei=lambda *a: resultado, relatorio=lambda *a: "RELATÓRIO"), mock.patch("time.sleep"):
@@ -238,6 +241,100 @@ class Rodada(unittest.TestCase):
         r = self.rodar(r["estado"], ["virou lei"], resultado=self.AJUSTAR)
         self.assertFalse(any(robo.AJUSTAR in a for a in r["acoes"]))
         self.assertFalse(any(a[:2] == ("pr", "merge") for a in r["acoes"]))
+
+
+    def test_conflito_pede_de_novo_so_se_a_principal_andar(self):
+        conflito = {"problemas": [], "conflitos": ["Legislacao/Ipi.lean"], "ajustar": True, "lean": None}
+        pediu = lambda r: any(robo.AJUSTAR in a for a in r["acoes"])
+        r = self.rodar({"situacao": "virou lei"}, ["virou lei"], resultado=conflito)
+        self.assertTrue(pediu(r))
+        self.assertFalse(any(a[:2] == ("pr", "merge") for a in r["acoes"]))
+        estado = r["estado"]
+        self.assertFalse(pediu(self.rodar(estado, ["virou lei"], resultado=conflito)))
+        self.assertTrue(pediu(self.rodar(estado, ["virou lei"], resultado=conflito, principal="bbb")))
+
+
+class TrazerPrincipal(unittest.TestCase):
+    """Com git de verdade: um repositório, um ramo de projeto e a versão principal que andou."""
+
+    ANTES = {"Legislacao.lean": "import A\nimport B\nimport Z\n", "Regra.lean": "def limite := 1\n\ndef outro := 5\n"}
+
+    def trazer(self, ramo, principal):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        origem, self.pasta = Path(tmp.name) / "origem", Path(tmp.name) / "ramo"
+        git = lambda *a, cwd=origem: subprocess.run(
+            ["git", *robo.QUEM, *a], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+        def commit(arquivos):
+            for nome, corpo in arquivos.items():
+                (origem / nome).write_text(corpo)
+            git("add", "-A")
+            git("commit", "-m", "x")
+
+        origem.mkdir()
+        git("init", "-b", "main")
+        commit(self.ANTES)
+        git("switch", "-c", "projeto")
+        commit(ramo)
+        git("switch", "main")
+        if principal:
+            commit(principal)
+        git("clone", "-b", "projeto", str(origem), str(self.pasta), cwd=origem.parent)
+        antes = git("rev-parse", "HEAD", cwd=self.pasta)
+        with mock.patch("builtins.print"):
+            conflitos = robo.trazer_principal(self.pasta)
+        self.assertEqual(git("status", "--porcelain", cwd=self.pasta), "")  # nunca deixa uma junção pela metade
+        self.andou = git("rev-parse", "HEAD", cwd=self.pasta) != antes
+        self.tem_a_principal = not git("rev-list", "HEAD..origin/main", cwd=self.pasta)
+        return conflitos
+
+    def ler(self, nome):
+        return (self.pasta / nome).read_text()
+
+    def test_nada_novo_na_principal(self):
+        self.assertEqual(self.trazer({"Regra.lean": "def limite := 4\n"}, None), [])
+        self.assertFalse(self.andou)
+
+    def test_sem_conflito(self):
+        self.assertEqual(self.trazer({"Regra.lean": "def limite := 4\n\ndef outro := 5\n"},
+                                     {"Legislacao.lean": "import A\nimport B\nimport C\nimport Z\n"}), [])
+        self.assertTrue(self.tem_a_principal)
+        self.assertIn("limite := 4", self.ler("Regra.lean"))
+        self.assertIn("import C", self.ler("Legislacao.lean"))
+
+    def test_conflito_nos_imports_fica_com_todos(self):  # como o PR #8 com o #12
+        self.assertEqual(self.trazer({"Legislacao.lean": "import A\nimport B\nimport Projeto\nimport Z\n"},
+                                     {"Legislacao.lean": "import A\nimport B\nimport Principal\nimport Z\n"}), [])
+        self.assertTrue(self.tem_a_principal)
+        self.assertEqual(self.ler("Legislacao.lean"), "import A\nimport B\nimport Principal\nimport Projeto\nimport Z\n")
+
+    def test_import_tirado_por_um_lado_nao_volta(self):
+        self.assertEqual(self.trazer({"Legislacao.lean": "import A\nimport Projeto\nimport Z\n"},
+                                     {"Legislacao.lean": "import A\nimport B\nimport Principal\nimport Z\n"}), [])
+        self.assertEqual(self.ler("Legislacao.lean"), "import A\nimport Principal\nimport Projeto\nimport Z\n")
+
+    def test_conflito_na_regra_nao_mexe_no_ramo(self):  # como o PR #28 com o #1
+        r = self.trazer({"Regra.lean": "import P\ndef limite := 4\n", "Legislacao.lean": "import A\nimport P\n"},
+                        {"Regra.lean": "import Q\ndef limite := 9\n", "Legislacao.lean": "import A\nimport Q\n"})
+        self.assertEqual(r, ["Regra.lean"])  # o conflito dos imports o robô resolveria
+        self.assertFalse(self.andou)
+        self.assertIn("limite := 4", self.ler("Regra.lean"))
+
+    def test_conflito_pede_ajuste_mesmo_com_a_lei_igual(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            (pasta / "p").mkdir()
+            (pasta / "p" / "a.txt").write_text(ENVIADO)
+            (pasta / "R.lean").write_text(LEAN)
+            m = {"nome": "PL 1/2026", "textoEnviado": "p/a.txt", "modulos": ["R.lean"]}
+            lei = {"nome": "Lei nº 1", "numero": 1, "publicacao": [2026, 12, 31], "assinatura": "31/12/2026"}
+            res = robo.aplicar_lei(pasta, pasta / "p" / "proposta.json", m, lei, publicado({}), ["R.lean"])
+            self.assertTrue(res["ajustar"])
+            self.assertTrue((pasta / "p" / "publicado.txt").is_file())  # o escritor precisa dele
+            rel = robo.relatorio(m, lei, res)
+        self.assertIn("mudaram os mesmos trechos", rel)
+        self.assertNotIn("a lei saiu diferente", rel)
 
 
 class VersaoPrincipal(unittest.TestCase):

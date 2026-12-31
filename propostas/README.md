@@ -30,7 +30,11 @@ Três vezes por dia, o robô (`.github/robo/robo.py`) olha cada pull request com
    Planalto fica de reserva) e compara com o texto que foi ao presidente, dispositivo por
    dispositivo (artigo, parágrafo, inciso, alínea).
 
-Depois da comparação, ele segue um de dois caminhos:
+Antes de comparar, ele traz a versão principal para o ramo do projeto, porque outras leis podem ter
+entrado nela desde que o pull request foi aberto. Se os dois mudaram a lista de `import`, ele mesmo
+resolve: ficam todos.
+
+Depois da comparação, ele segue um de três caminhos:
 
 - **Os dispositivos de que o Lean depende saíram iguais.** Ele preenche a data de publicação, roda
   o Lean e, se tudo passar, junta o pull request.
@@ -39,6 +43,9 @@ Depois da comparação, ele segue um de dois caminhos:
   ajusta o Lean à lei que saiu (onde houve veto, continua a regra de hoje). Na rodada seguinte, o
   robô preenche a data e junta. Se o escritor não conseguir, o robô não pede de novo: alguém
   precisa olhar (para tentar outra vez, é só pôr a etiqueta "ajustar").
+- **A versão principal mudou os mesmos trechos de uma regra.** O robô não escolhe entre duas regras:
+  também põe "ajustar" e "precisa de revisão", e o escritor põe as duas mudanças juntas. Se a versão
+  principal andar de novo e aparecer outro conflito, o robô pede outra vez.
 
 Se juntou algum pull request, ele roda o Lean na versão principal, com tudo junto. Se não passar, a
 rodada aparece como falha e o robô abre um aviso com o erro.

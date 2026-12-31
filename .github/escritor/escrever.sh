@@ -2,7 +2,8 @@
 # O escritor de Lean. Roda no servidor, chamado pelo gatilho (gatilho.py) ou pela conferência diária.
 #
 #   escrever.sh <número>      escreve o projeto de um aviso do radar e abre o pull request
-#   escrever.sh pr <número>   o projeto virou lei diferente do enviado: ajusta o Lean do pull request
+#   escrever.sh pr <número>   o projeto virou lei diferente do enviado, ou tem conflito com a versão
+#                             principal: ajusta o Lean do pull request
 #   escrever.sh --todos       conferência de reserva: avisos com "escrever" e PRs com "ajustar"
 #
 # Só trabalha em aviso ou PR aberto cuja etiqueta foi posta pelo dono ou pelo robô do próprio
@@ -52,9 +53,10 @@ claude_em() {
       < "$AQUI/$2" > "$AQUI/logs/claude-$3.txt" 2>&1 )
 }
 
-# Arquivos mudados no ramo $1 fora do permitido para o projeto $2 (vazio: tudo certo).
+# Arquivos mudados pelo Claude no ramo $1 fora do permitido para o projeto $2 (vazio: tudo certo). O que
+# veio da versão principal já está no índice do git e não aparece aqui.
 fora_do_permitido() {
-  (cd "$1" && git status --porcelain -uall | awk '{print $2}') \
+  (cd "$1" && git diff --name-only && git ls-files --others --exclude-standard) \
     | grep -vE '^\.(aviso|resumo-pr|resumo-ajuste|nao-da|corpo-pr|ajuste)\.md$|^\.diff-projeto\.patch$|^\.baixa/|^\.lei-atual/|^\.lake/|^\.dados/|^\.impacto\.(md|lean)$' \
     | grep -vE "^(Legislacao\.lean|Legislacao/[A-Za-z0-9_/]+\.lean|propostas/$2/(autografo|publicado)\.txt|propostas/$2/proposta\.json)$"
 }
@@ -67,6 +69,9 @@ conferir() {
   local w=$1 slug=$2 fora erros
   fora=$(fora_do_permitido "$w" "$slug")
   if [ -n "$fora" ]; then echo "O Claude mexeu em arquivos que não devia: $fora"; return; fi
+  if grep -rqE '^(<<<<<<<|\|\|\|\|\|\|\||>>>>>>>) ' "$w/Legislacao" "$w/Legislacao.lean" "$w/propostas/$slug"; then
+    echo "Sobraram marcas de conflito nos arquivos."; return
+  fi
   if grep -rqE '\bsorry\b|\badmit\b|^axiom ' "$w/Legislacao"; then echo "Ficou um sorry, admit ou axiom no Lean."; return; fi
   local velhas
   git -C "$w" add -N Legislacao   # arquivos novos também entram na comparação
@@ -196,7 +201,7 @@ $(tail -c 1500 "$AQUI/logs/claude-$n.txt")
 ajustar() {
   chave
   local n=$1
-  local info ramo etiquetas w="$AQUI/trabalho/pr-$n" saida=0 slug motivo
+  local info ramo etiquetas w="$AQUI/trabalho/pr-$n" saida=0 slug motivo conflitos=""
   info=$(gh pr view "$n" -R "$REPO" --json state,labels,headRefName,title) || { echo "PR #$n: não achei"; return; }
   etiquetas=$(jq -r '[.labels[].name] | join(",")' <<<"$info")
   ramo=$(jq -r .headRefName <<<"$info")
@@ -212,6 +217,19 @@ ajustar() {
   git -C "$w" diff origin/main...HEAD -- Legislacao Legislacao.lean > "$w/.diff-projeto.patch"
   jq -r '"# \(.nome) virou a \(.lei.nome)\n\nVetados: \(.lei.vetados | join(", "))\n"' "$w/propostas/$slug/proposta.json" > "$w/.ajuste.md"
   gh pr view "$n" -R "$REPO" --json comments -q '.comments[-1].body' >> "$w/.ajuste.md"
+  # Traz a versão principal. O commit do fim fecha a junção. Se houver conflito, os arquivos ficam com
+  # as marcas do git para o Claude resolver; vão para o índice assim mesmo, para o git diff mostrar só
+  # o que o Claude mudou.
+  if ! git_robo -C "$w" -c merge.conflictStyle=diff3 merge -q --no-ff --no-commit origin/main; then
+    conflitos=$(git -C "$w" diff --name-only --diff-filter=U)
+    if [ -z "$conflitos" ] || grep -qvE '^Legislacao(\.lean$|/)' <<<"$conflitos"; then
+      gh pr comment "$n" -R "$REPO" --body "Não consegui ajustar: a versão principal não junta com este ramo fora dos arquivos do Lean (${conflitos:-erro do git})." >/dev/null
+      gh api -X DELETE "repos/$REPO/issues/$n/labels/ajustar" >/dev/null
+      echo "PR #$n: não deu"; return
+    fi
+    xargs git -C "$w" add -- <<<"$conflitos"
+    { echo; echo "## Arquivos em conflito com a versão principal"; echo; sed 's/^/- /' <<<"$conflitos"; } >> "$w/.ajuste.md"
+  fi
   echo "PR #$n: chamando o Claude em $w"
   claude_em "$w" tarefa-ajustar.md "pr-$n"; saida=$?
   chave
