@@ -128,7 +128,7 @@ do Orçamento Brasileiro usam estas regras.
 
 ## Licença
 
-Copyright (C) 2026 Guilherme Prokisch.
+Copyright (C) 2026 Orçamento Brasileiro.
 
 O código deste repositório é software livre, sob a licença GNU Affero General Public License, versão 3
 (AGPL-3.0; veja [LICENSE](LICENSE)). Você pode usar, estudar, mudar e distribuir. Se distribuir o
